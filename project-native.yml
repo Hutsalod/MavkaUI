@@ -1,0 +1,29 @@
+# Скомпільований варіант: Мавка -> C (mavkac) -> машинний код. Без VM Мавки.
+name: MavkaUINative
+options:
+  bundleIdPrefix: studio.hutsalod
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MavkaUINative:
+    type: application
+    platform: iOS
+    sources:
+      - path: ios/AppNative
+      - path: ios/Shared
+      - path: engine
+        excludes: ["tests/**"]
+        compilerFlags: ["-w"]
+      - path: ios/Native
+        compilerFlags: ["-w"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: studio.hutsalod.mavkauinative
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_VERSION: "5.0"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: MAVKA_NATIVE
+        SWIFT_OBJC_BRIDGING_HEADER: ios/AppNative/Native-Bridging-Header.h
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/engine"]
+        GCC_OPTIMIZATION_LEVEL: "s"
+        CODE_SIGN_STYLE: Automatic

@@ -1,0 +1,32 @@
+# macOS / редактори
+.DS_Store
+.idea/
+.vscode/
+
+# Збірка та тимчасове
+build/
+__pycache__/
+*.pyc
+_to_delete/
+dev/.run.м
+
+# Згенеровано XcodeGen (project.yml / project-native.yml) — відтворюється командою xcodegen
+*.xcodeproj/
+DerivedData/
+
+# Згенеровано з Мавки: ./run.sh ios-export, ios-run-native.sh, android-run.sh
+ios/MavkaCore/src/
+ios/MavkaCore/host/
+ios/MavkaCore/include/
+ios/Native/app.c
+android/app/src/main/cpp/app.c
+
+# Android / Gradle
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
+.cxx/

@@ -1,0 +1,11 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  engine-and-compiler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Тести рушія та компілятора (ASan + UBSan)
+        run: ./scripts/test.sh

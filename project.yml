@@ -1,0 +1,30 @@
+name: MavkaUI
+options:
+  bundleIdPrefix: studio.hutsalod
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MavkaUI:
+    type: application
+    platform: iOS
+    sources:
+      - path: ios/App
+      - path: ios/Shared
+      - path: engine
+        excludes: ["tests/**"]
+        compilerFlags: ["-w"]
+      - path: ios/MavkaCore/src
+        compilerFlags: ["-w"]
+      - path: ios/MavkaCore/host
+        compilerFlags: ["-w"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: studio.hutsalod.mavkaui
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: ios/App/MavkaUI-Bridging-Header.h
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/ios/MavkaCore"]
+        GCC_PREPROCESSOR_DEFINITIONS: ['MAVKA_VERSION=\"1.2.0\"']
+        GCC_OPTIMIZATION_LEVEL: "1"
+        CODE_SIGN_STYLE: Automatic
