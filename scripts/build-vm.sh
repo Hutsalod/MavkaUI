@@ -18,10 +18,10 @@ int main(int argc, char **argv) {
 CEOF
 JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 export CC OUT
-ls ios/MavkaCore/src/*.c ios/MavkaCore/host/*.c "$OUT/main.c" | xargs -P "$JOBS" -I{} bash -c '
-  f="{}"; o="$OUT/obj_$(echo "$f" | cksum | cut -d" " -f1).o"
+ls ios/MavkaCore/src/*.c ios/MavkaCore/host/*.c "$OUT/main.c" | xargs -n 1 -P "$JOBS" bash -c '
+  f="$1"; o="$OUT/obj_$(echo "$f" | cksum | cut -d" " -f1).o"
   if [ ! -f "$o" ] || [ "$f" -nt "$o" ]; then
     $CC -w -O0 -Iios/MavkaCore/include -Iios/MavkaCore -DMAVKA_VERSION="\"1.2.0\"" -c "$f" -o "$o" || { echo "ПОМИЛКА: $f"; exit 255; }
-  fi'
+  fi' _
 $CC "$OUT"/obj_*.o -lm -o "$OUT/mavka"
 echo "Готово: $OUT/mavka"
