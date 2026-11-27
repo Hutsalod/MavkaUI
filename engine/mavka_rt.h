@@ -2,6 +2,7 @@
 #ifndef MAVKA_RT_H
 #define MAVKA_RT_H
 #include "mavkaui.h"
+#include "dyiekod.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -97,8 +98,35 @@ static MV mv_dict(int n, ...) {
   va_list ap; va_start(ap, n); for (int i = 0; i < n; i++) { d->k[i] = va_arg(ap, MV); d->v[i] = va_arg(ap, MV); } va_end(ap);
   MV m = {MV_DICT, 0, NULL, d}; return m;
 }
-// Індексація: список[число] (поза межами -> недійсне), словник[ключ] (немає ключа -> недійсне)
+// Тексти: зберігаються як UTF-8, а довжина, індекс і зріз рахуються за Дієкодом — як у Машині Мавки.
+static MV mv_text_index(MV c, MV i) {   // текст[п] -> код Дієкоду (число) або недійсне
+  if (i.t != MV_NUM) return mv_nil();
+  size_t n; unsigned char *k = dk_from_utf8(c.s, &n); if (!k) return mv_nil();
+  int p = (int)i.n; MV r = (p >= 0 && (size_t)p < n) ? mv_num(k[p]) : mv_nil();
+  free(k); return r;
+}
+static MV mv_len(MV c) {                // довжина: текст — у байтах Дієкоду, список і словник — кількість
+  if (c.t == MV_STR) return mv_num((double)dk_length(c.s));
+  if (c.t == MV_LIST) return mv_num(((MvList *)c.p)->n);
+  if (c.t == MV_DICT) return mv_num(((MvDict *)c.p)->n);
+  mv_fail("довжина: очікується текст, список або словник"); return mv_nil();
+}
+static MV mv_slice(MV c, MV from, MV to) {   // текст.зріз(від, до): за позиціями Дієкоду, як Текст.зріз у Машині
+  if (c.t != MV_STR) mv_fail("зріз: очікується текст");
+  size_t n; unsigned char *k = dk_from_utf8(c.s, &n); if (!k) return mv_str("");
+  double f = from.t == MV_NUM ? from.n : 0, t = to.t == MV_NUM ? to.n : (double)n;
+  if (f < 0) f = 0;
+  if (t < 0) t = 0;
+  if (t > (double)n) t = (double)n;
+  if (f >= (double)n || f >= t) { free(k); return mv_str(""); }
+  char *u = dk_to_utf8(k + (size_t)f, (size_t)t - (size_t)f); free(k);
+  char *r = mv_alloc(strlen(u) + 1); strcpy(r, u); free(u);
+  return mv_str(r);
+}
+// Індексація: список[число] (поза межами -> недійсне), словник[ключ] (немає ключа -> недійсне),
+// текст[число] -> код Дієкоду
 static MV mv_index(MV c, MV i) {
+  if (c.t == MV_STR) return mv_text_index(c, i);
   if (c.t == MV_LIST) {
     MvList *l = c.p; if (i.t != MV_NUM) mv_fail("індекс списку має бути числом");
     int k = (int)i.n; return (k >= 0 && k < l->n) ? l->a[k] : mv_nil();
@@ -177,6 +205,16 @@ static MV w_expanded(MV child) { return mv_node_with("розтягнути", mv_
 static MV w_padding(MV size, MV child) { return mv_node_with("поля", size, "", child); }
 // Тема("темна"|"світла", дитина) — обгортка: задає палітру для всього, що всередині
 static MV w_theme(MV mode, MV child) { return mv_node_with("тема", mode, "", mv_list(1, child)); }
+// Перехід(вид, ключ, дитина [, мс]) — анімація перемикання між вікнами: коли ключ змінюється, старий вміст
+// виїжджає, а новий заїжджає. Види: згасання, зсув, зсув_назад, карусель, карусель_назад, знизу, знизу_назад,
+// підйом, без. arg = "вид\x1fмс\x1fключ"
+static MV w_transition4(MV kind, MV key, MV child, MV ms) {
+  const char *k = kind.t == MV_NIL ? "" : mv_fmt(kind), *c = key.t == MV_NIL ? "" : mv_fmt(key);
+  double d = ms.t == MV_NUM ? ms.n : 300;
+  size_t n = strlen(k) + strlen(c) + 32; char *a = mv_alloc(n); snprintf(a, n, "%s\x1f%g\x1f%s", k, d, c);
+  return mv_node_with("перехід", mv_str(a), "", mv_list(1, child));
+}
+static MV w_transition(MV kind, MV key, MV child) { return w_transition4(kind, key, child, mv_nil()); }
 // Текст(рядок, розмір [, жирний [, "#RRGGBB"]]) — стиль у event: "розмір,вага,#колір"
 static MV w_text_style(MV s, MV size, MV bold, MV color) {
   char buf[64]; snprintf(buf, sizeof buf, "%g,%s,%s", size.t == MV_NUM ? size.n : 0.0,
@@ -205,14 +243,4 @@ static MV w_switch(MV l, MV on, MV ev) { return mv_toggle("перемикач", 
 static MV w_check(MV l, MV on, MV ev) { return mv_toggle("прапорець", l, on, ev); }
 static MV w_button(MV label, MV event) { return mv_node_with("кнопка", label, mv_fmt(event), mv_nil()); }
 
-// Перехід(вид, ключ, дитина [, мс]) — анімація перемикання між вікнами: коли ключ змінюється, старий вміст
-// виїжджає, а новий заїжджає. Види: згасання, зсув, зсув_назад, карусель, карусель_назад, знизу, знизу_назад,
-// підйом, без. arg = "вид\x1fмс\x1fключ"
-static MV w_transition4(MV kind, MV key, MV child, MV ms) {
-  const char *k = kind.t == MV_NIL ? "" : mv_fmt(kind), *c = key.t == MV_NIL ? "" : mv_fmt(key);
-  double d = ms.t == MV_NUM ? ms.n : 300;
-  size_t n = strlen(k) + strlen(c) + 32; char *a = mv_alloc(n); snprintf(a, n, "%s\x1f%g\x1f%s", k, d, c);
-  return mv_node_with("перехід", mv_str(a), "", mv_list(1, child));
-}
-static MV w_transition(MV kind, MV key, MV child) { return w_transition4(kind, key, child, mv_nil()); }
 #endif

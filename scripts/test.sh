@@ -11,6 +11,10 @@ echo "== тести рушія =="
 $CC -Wall -Wextra -fsanitize=address,undefined -g -Iengine \
   engine/tests/test_engine.c engine/mavkaui.c -o build/test_engine
 build/test_engine | grep -E "ТЕСТИ|ПРОЙШЛИ"
+echo "== Дієкод =="
+$CC -Wall -Wextra -Wno-unused-function -fsanitize=address,undefined -g -Iengine \
+  engine/tests/test_dyiekod.c -o build/test_dyiekod
+build/test_dyiekod
 echo "== компілятор і приклади =="
 bash scripts/test-compiler.sh 2>&1 | grep -E "ТЕСТИ|ПРОЙШЛИ|error|Assertion|Помилка"
 echo "ВСЕ ГАРАЗД"

@@ -17,7 +17,7 @@ int main(void) {
   size_t n; const MuiCmd *c = mui_display_list(e, &n); const char *got = NULL;
   for (size_t i = 0; i < n; i++) if (c[i].text && strstr(c[i].text, "сума")) got = c[i].text;
   printf("результат: %s\n", got ? got : "(немає)");
-  assert(got && !strcmp(got, "а у (1;10); або працює; сума=8; всього=160; другий=2; немає=недійсне"));
+  assert(got && !strcmp(got, "а у (1;10); або працює; сума=8; всього=160; другий=2; немає=недійсне; довжина=5; код=43; зріз=ав; латиниця=12 код=1"));
   mui_destroy(e);
   puts("МОВА (і/або/не, перебрати, словники): ТЕСТИ ПРОЙШЛИ");
   return 0;

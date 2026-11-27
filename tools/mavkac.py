@@ -337,7 +337,8 @@ class Gen:
             raise CompileError(x[2], f"невідоме ім'я '{n}'")
         if k == "attr":
             if x[1][0] == "name" and x[1][1] == "я": return f"self->f_{self.field(x[2], x[3])}"
-            raise CompileError(x[3], "властивості дозволені лише для 'я'")
+            if x[2] == "довжина": return f"mv_len({self.e(x[1])})"      # текст — у байтах Дієкоду, як у Машині Мавки
+            raise CompileError(x[3], "властивості дозволені лише для 'я' та 'довжина'")
         if k in ("and", "or"):
             self.tmp = getattr(self, "tmp", 0) + 1; n = self.tmp
             a, b = self.e(x[1]), self.e(x[2])
@@ -364,8 +365,8 @@ class Gen:
                         extra = [self.e(a) for a in x[2][1:]] + ["mv_nil()"] * (3 - len(x[2][1:]))
                         return f"w_text_style({self.e(x[2][0])}, {', '.join(extra)})"
                     if n == "Екран" and len(x[2]) == 3: cname, cnt = "w_screen3", 3
-                    if n in ("Колонка", "Рядок") and len(x[2]) == 4:      # з вирівнюванням: (діти, головна, поперечна, проміжок)
                     if n == "Перехід" and len(x[2]) == 4: cname, cnt = "w_transition4", 4      # (вид, ключ, дитина, мс)
+                    if n in ("Колонка", "Рядок") and len(x[2]) == 4:      # з вирівнюванням: (діти, головна, поперечна, проміжок)
                         cname, cnt = cname + "4", 4
                     if len(x[2]) != cnt: raise CompileError(x[3], f"{n} приймає {cnt} аргумент(и)")
                     return f"{cname}({', '.join(self.e(a) for a in x[2])})"
@@ -376,6 +377,9 @@ class Gen:
                 if fn[2] not in meths: raise CompileError(x[3], f"немає методу '{fn[2]}'")
                 a = self.args(meths[fn[2]][2], x[2], x[3], fn[2])
                 return f"{self.fname(self.cur_class, meths[fn[2]])}(self{', ' + a if a else ''})"
+            if fn[0] == "attr" and fn[2] == "зріз" and len(x[2]) in (1, 2):   # текст.зріз(від [, до]) за Дієкодом
+                to = self.e(x[2][1]) if len(x[2]) == 2 else "mv_nil()"
+                return f"mv_slice({self.e(fn[1])}, {self.e(x[2][0])}, {to})"
             if fn[0] == "attr" and fn[2] == "додати" and len(x[2]) == 1:   # список.додати(елемент)
                 return f"mv_push({self.e(fn[1])}, {self.e(x[2][0])})"
             raise CompileError(x[3], "непідтримуваний виклик")
