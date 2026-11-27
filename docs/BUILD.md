@@ -89,3 +89,12 @@ Apple Silicon Docker запускає `linux/amd64`). `dev` тримає **од�
 - **Застосунок у симуляторі «не змінився»** — збірка могла впасти; дивіться `build/ios-native-build.log`.
 - **Docker не запущено** — `run.sh` пробує відкрити Docker Desktop сам.
 - **`xcodegen: command not found`** — `brew install xcodegen`.
+
+## Режим VM як основний (справжня Машина Мавки)
+
+```bash
+./scripts/build-vm.sh     # збирає ios/MavkaCore у build/vm/mavka (потрібен лише cc)
+./scripts/test-vm.sh      # кожен приклад: VM + widgets.mvk проти mavkac, кадри мають збігатися
+```
+
+Машина закріплена на версії 1.2.0. `mavkac` лишається окремим запасним шляхом (компіляція підмножини в C).
