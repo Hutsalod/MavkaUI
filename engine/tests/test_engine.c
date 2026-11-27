@@ -284,6 +284,26 @@ static void test_transition(void) {
   mui_destroy(e);
 }
 
+// Кнопка з власним кольором і кнопка, що заповнює висоту рядка в Розтягнути
+static int has_rect(MuiEngine *e, uint32_t color, float minh) {
+  size_t n; const MuiCmd *c = mui_display_list(e, &n);
+  for (size_t i = 0; i < n; i++) if (c[i].type == MUI_RECT && c[i].color == color && c[i].h >= minh) return 1;
+  return 0;
+}
+static void test_button_color(void) {
+  MuiEngine *e = mui_create(measure, NULL);
+  mui_set_tree(e, "екран К\n  колонка\n    розтягнути\n      кнопка Так^^#16A34A @так\n    кнопка Ні @ні\n");
+  mui_layout(e, 390, 844);
+  assert(has_rect(e, 0xFF16A34A, 200));      // свій колір, висота заповнює залишок
+  assert(has_rect(e, 0xFF0057B7, 40));       // без кольору — колір теми
+  const char *ev = mui_hit_test(e, 20, 300); assert(ev && !strcmp(ev, "так"));
+  mui_set_tree(e, "екран К\n  колонка\n    розтягнути\n      кнопка Так^^#DC2626 @так\n    кнопка Ні @ні\n");
+  mui_layout(e, 390, 844);
+  assert(has_rect(e, 0xFFDC2626, 200) && !has_rect(e, 0xFF16A34A, 1));   // зміна кольору оновлює вузол
+  mui_destroy(e);
+  puts("КНОПКА З КОЛЬОРОМ: ТЕСТИ ПРОЙШЛИ");
+}
+
 int main(void) {
   test_animation();
   test_transition();
@@ -333,6 +353,7 @@ int main(void) {
   int found = 0; for (size_t i = 0; i < cnt; i++) if (c[i].text && !strcmp(c[i].text, "4")) found = 1;
   assert(found);
   mui_destroy(e);
+  test_button_color();
   puts("ВСІ ТЕСТИ ПРОЙШЛИ");
   return 0;
 }

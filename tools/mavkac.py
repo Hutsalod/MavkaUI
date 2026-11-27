@@ -370,6 +370,7 @@ class Gen:
                         extra = [self.e(a) for a in x[2][1:]] + ["mv_nil()"] * (3 - len(x[2][1:]))
                         return f"w_text_style({self.e(x[2][0])}, {', '.join(extra)})"
                     if n == "Екран" and len(x[2]) == 3: cname, cnt = "w_screen3", 3
+                    if n == "Кнопка" and len(x[2]) == 3: cname, cnt = "w_button3", 3        # (напис, подія, колір)
                     if n == "Перехід" and len(x[2]) == 4: cname, cnt = "w_transition4", 4      # (вид, ключ, дитина, мс)
                     if n in ("Колонка", "Рядок") and len(x[2]) == 4:      # з вирівнюванням: (діти, головна, поперечна, проміжок)
                         cname, cnt = cname + "4", 4

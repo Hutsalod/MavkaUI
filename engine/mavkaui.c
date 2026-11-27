@@ -22,6 +22,7 @@ typedef struct Node {
   char *evbuf; int active;            // вкладки: подія з номером і активна вкладка
   char *wbuf; int *loff; int nlines; float line_h;   // перенесений текст: рядки в одному буфері
   struct Node *ghost; float tdur;                    // перехід між вікнами: знімок старого вмісту й тривалість, мс
+  uint32_t bg;                                       // власний колір фону кнопки (0 — колір теми)
 } Node;
 
 // ---------- теми ----------
@@ -83,8 +84,15 @@ static void add_child(Node *p, Node *c) {
 // У текстовому форматі (режим VM) складені аргументи розділяються "^^"; рушій зберігає їх з \x1f:
 //   перемикач/прапорець "підпис^^0|1", вкладки "а|б|в^^активна" — останній роздільник;
 //   поле "підказка^^значення" — перший; перехід "вид^^мс^^ключ" — перші два.
+// Кнопка("напис^^#RRGGBB"): колір виносимо з тексту в bg
+static void button_color(Node *n) {
+  if (n->kind != K_BUTTON || !n->arg) return;
+  char *p = strchr(n->arg, '\x1f'); if (!p) return;
+  if (p[1] == '#') n->bg = 0xFF000000u | (uint32_t)strtoul(p + 2, NULL, 16);
+  *p = 0;
+}
 static void text_separators(Node *n) {
-  int count = n->kind == K_FIELD ? 1 : n->kind == K_TRANSITION ? 2 : 0, last = n->kind == K_SWITCH || n->kind == K_CHECK || n->kind == K_TABS;
+  int count = n->kind == K_FIELD || n->kind == K_BUTTON ? 1 : n->kind == K_TRANSITION ? 2 : 0, last = n->kind == K_SWITCH || n->kind == K_CHECK || n->kind == K_TABS;
   if (!count && !last) return;
   char *a = n->arg;
   if (last) {
@@ -130,7 +138,7 @@ static Node *parse(const char *text) {
     }
     if (takes_event && at) { n->arg = mui_dup(arg, (size_t)(at - arg)); n->event = mui_dup(at + 2, alen - (size_t)(at - arg) - 2); }
     else { n->arg = mui_dup(arg, alen); n->event = mui_dup("", 0); }
-    text_separators(n);
+    text_separators(n); button_color(n);
     while (sp > 1 && depth[sp - 1] >= indent) sp--;
     add_child(stack[sp - 1], n);
     if (sp < 64) { stack[sp] = n; depth[sp] = indent; sp++; }
@@ -178,7 +186,7 @@ static void dirty_removed(MuiEngine *e, Node *n) {
 
 static int reconcile(MuiEngine *e, Node *old, Node *neu) {
   int changed = 0, self = 0;
-  if (old->kind != neu->kind || strcmp(old->arg, neu->arg) || strcmp(old->event ? old->event : "", neu->event ? neu->event : ""))
+  if (old->kind != neu->kind || strcmp(old->arg, neu->arg) || strcmp(old->event ? old->event : "", neu->event ? neu->event : "") || old->bg != neu->bg)
     self = 1;
   int in_tr = old->kind == K_TRANSITION && neu->kind == K_TRANSITION;
   if (in_tr) {                                              // змінився ключ -> старий вміст виїжджає, новий заїжджає
@@ -199,7 +207,7 @@ static int reconcile(MuiEngine *e, Node *old, Node *neu) {
   }
   free(old->arg); old->arg = neu->arg; neu->arg = NULL;
   free(old->event); old->event = neu->event; neu->event = NULL;
-  old->kind = neu->kind;
+  old->kind = neu->kind; old->bg = neu->bg;
   int sub = 0;
   int common = old->nch < neu->nch ? old->nch : neu->nch;
   for (int i = 0; i < common; i++) {
@@ -232,6 +240,7 @@ MuiNode *mui_node_new(const char *kind, const char *arg, const char *event) {
   n->kind = kind_of(kind, strlen(kind));
   n->arg = mui_dup(arg ? arg : "", arg ? strlen(arg) : 0);
   n->event = mui_dup(event ? event : "", event ? strlen(event) : 0);
+  button_color(n);
   return n;
 }
 void mui_node_add(MuiNode *parent, MuiNode *child) { add_child(parent, child); }
@@ -490,7 +499,9 @@ static void layout(MuiEngine *e, Node *n, Cons c) {
   case K_BUTTON: {
     float w, h; measure_text(e, n->arg, 16.f, 0, &w, &h);
     n->w = clampf(w + 2 * BTN_PADX, c.minw, c.maxw);
-    n->h = clampf(h + 2 * BTN_PADY, BTN_MINH, c.maxh) + BTN_GAP * 2;  // зовнішній відступ
+    float inner = clampf(h + 2 * BTN_PADY, BTN_MINH, c.maxh);
+    if (c.minh > inner + 2 * BTN_GAP) inner = c.minh - 2 * BTN_GAP;     // жорстка висота (розтягнути): кнопка заповнює її
+    n->h = inner + BTN_GAP * 2;  // зовнішній відступ
     break;
   }
   default: n->w = 0; n->h = 0;
@@ -670,7 +681,7 @@ static void paint(MuiEngine *e, Node *n, float ox, float oy) {
   }
   case K_BUTTON: {
     float bh = n->h - 2 * BTN_GAP;
-    MuiCmd r = {MUI_RECT, x, y + BTN_GAP, n->w, bh, e->pal->primary, 12, NULL, 0, 0}; push(e, r);
+    MuiCmd r = {MUI_RECT, x, y + BTN_GAP, n->w, bh, n->bg ? n->bg : e->pal->primary, 12, NULL, 0, 0}; push(e, r);
     float tw, th; measure_text(e, n->arg, 16.f, 0, &tw, &th);
     MuiCmd t = {MUI_TEXT, x + (n->w - tw) / 2, y + BTN_GAP + (bh - th) / 2, tw, th, e->pal->on_primary, 0, n->arg, 16.f, 0}; push(e, t);
     break;

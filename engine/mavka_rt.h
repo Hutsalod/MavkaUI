@@ -242,5 +242,11 @@ static MV mv_toggle(const char *kind, MV label, MV on, MV event) {
 static MV w_switch(MV l, MV on, MV ev) { return mv_toggle("перемикач", l, on, ev); }
 static MV w_check(MV l, MV on, MV ev) { return mv_toggle("прапорець", l, on, ev); }
 static MV w_button(MV label, MV event) { return mv_node_with("кнопка", label, mv_fmt(event), mv_nil()); }
+// Кнопка(напис, подія, "#RRGGBB") — власний колір фону
+static MV w_button3(MV label, MV event, MV color) {
+  const char *l = label.t == MV_NIL ? "" : mv_fmt(label), *c = color.t == MV_NIL ? "" : mv_fmt(color);
+  size_t n = strlen(l) + strlen(c) + 4; char *a = mv_alloc(n); snprintf(a, n, "%s\x1f%s", l, c);
+  return mv_node_with("кнопка", mv_str(a), mv_fmt(event), mv_nil());
+}
 
 #endif
