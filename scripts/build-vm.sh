@@ -5,6 +5,7 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 CC="${CC:-cc}"
 OUT="${OUT:-build/vm-$(uname -s)-$(uname -m)}"
+[ -d ios/MavkaCore/src ] || { echo "Машини Мавки немає: завантажую з GitHub і перекладаю (Docker)..."; bash run.sh ios-export; }
 mkdir -p "$OUT"
 cat > "$OUT/main.c" <<'CEOF'
 #include <string.h>

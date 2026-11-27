@@ -42,7 +42,9 @@ brew install xcodegen          # один раз
 ./scripts/ios-run.sh [examples/файл.м]   # зібрати й запустити варіант із VM
 ```
 
-`ios/MavkaCore/{src,include,host}` — згенеровані файли (великі, у `.gitignore`).
+`ios/MavkaCore/{src,include,host}` не лежать у репозиторії (`.gitignore`): `run.sh ios-export` клонує
+`mavka-ukr/mavka` на закріпленому коміті `c9b8ba2` (див. `Dockerfile`), перекладає в C і кладе сюди. Якщо папки немає,
+`ios-run.sh` і `build-vm.sh` запускають цей експорт самі (потрібен Docker).
 
 ## Android
 
