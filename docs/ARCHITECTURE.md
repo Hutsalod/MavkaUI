@@ -43,7 +43,7 @@ flowchart TB
 ## Конвеєр: від `.м` до екрана
 
 <p align="center">
-  <img src="pipeline.svg" alt="Схема збірки та кадру" width="100%">
+  <img src="schema-vm.svg" alt="Схема роботи: VM, запасна компіляція і один кадр" width="100%">
 </p>
 
 ```mermaid

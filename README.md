@@ -60,10 +60,10 @@
   </tr>
 </table>
 
-## Схема збірки
+## Схема роботи: VM і запасна компіляція
 
 <p align="center">
-  <img src="docs/pipeline.svg" alt="Схема: від коду на Мавці до машинного коду і один кадр у роботі" width="100%">
+  <img src="docs/schema-vm.svg" alt="Схема: від коду на Мавці через Машину до екрана і один кадр у роботі" width="100%">
 </p>
 
 Докладно: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
