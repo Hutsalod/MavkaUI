@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" font-family="-apple-system, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="660" viewBox="0 0 1280 660" font-family="-apple-system, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#5b6b86"/>
@@ -7,89 +7,106 @@
       <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0b2a5b" flood-opacity="0.18"/>
     </filter>
   </defs>
-  <rect width="1280" height="560" rx="18" fill="#f6f9ff"/>
-  <rect x="0.5" y="0.5" width="1279" height="559" rx="18" fill="none" stroke="#d6e2f5"/>
+  <rect width="1280" height="660" rx="18" fill="#f6f9ff"/>
+  <rect x="0.5" y="0.5" width="1279" height="659" rx="18" fill="none" stroke="#d6e2f5"/>
 
-  <text x="40" y="52" font-size="26" font-weight="800" fill="#0b2a5b">Від коду на Мавці до машинного коду</text>
+  <text x="40" y="52" font-size="26" font-weight="800" fill="#0b2a5b">Від коду на Мавці до екрана: справжня Машина + власний рушій</text>
   <rect x="40" y="62" width="64" height="4" rx="2" fill="#FFD700"/>
 
-  <!-- ряд 1: збірка -->
+  <!-- ряд 1: основний шлях (VM) -->
+  <text x="40" y="96" font-size="15" font-weight="700" fill="#5b6b86">ОСНОВНИЙ ШЛЯХ: РЕЖИМ VM</text>
   <g filter="url(#sh)">
-    <rect x="40" y="100" width="200" height="84" rx="14" fill="#FFD700"/>
-    <rect x="290" y="100" width="220" height="84" rx="14" fill="#FFD700"/>
-    <rect x="560" y="100" width="170" height="84" rx="14" fill="#FFD700"/>
-    <rect x="810" y="100" width="200" height="84" rx="14" fill="#0b2a5b"/>
-    <rect x="540" y="238" width="210" height="70" rx="14" fill="#ffffff" stroke="#b9cdee"/>
-    <rect x="780" y="238" width="230" height="70" rx="14" fill="#ffffff" stroke="#b9cdee"/>
-    <rect x="1090" y="84" width="150" height="56" rx="14" fill="#0057B7"/>
-    <rect x="1090" y="156" width="150" height="56" rx="14" fill="#0057B7"/>
-    <rect x="1090" y="228" width="150" height="56" rx="14" fill="#ffffff" stroke="#0057B7" stroke-width="2"/>
+    <rect x="40" y="110" width="210" height="84" rx="14" fill="#FFD700"/>
+    <rect x="300" y="110" width="250" height="84" rx="14" fill="#ffffff" stroke="#FFD700" stroke-width="3"/>
+    <rect x="600" y="110" width="190" height="84" rx="14" fill="#FFD700"/>
+    <rect x="840" y="110" width="190" height="84" rx="14" fill="#0b2a5b"/>
+    <rect x="1090" y="94" width="150" height="56" rx="14" fill="#0057B7"/>
+    <rect x="1090" y="162" width="150" height="56" rx="14" fill="#0057B7"/>
   </g>
   <g text-anchor="middle">
-    <text x="140" y="138" font-size="22" font-weight="800" fill="#1a1a1a">застосунок.м</text>
-    <text x="140" y="164" font-size="15" fill="#4a4000">Мавка</text>
-    <text x="400" y="138" font-size="22" font-weight="800" fill="#1a1a1a">mavkac.py</text>
-    <text x="400" y="164" font-size="15" fill="#4a4000">лексер → парсер → C</text>
-    <text x="645" y="138" font-size="22" font-weight="800" fill="#1a1a1a">app.c</text>
-    <text x="645" y="164" font-size="15" fill="#4a4000">згенерований C</text>
-    <text x="910" y="138" font-size="22" font-weight="800" fill="#ffffff">clang / NDK</text>
-    <text x="910" y="164" font-size="15" fill="#9db8e8">машинний код</text>
-    <text x="645" y="270" font-size="19" font-weight="800" fill="#0b2a5b">mavka_rt.h</text>
-    <text x="645" y="292" font-size="14" fill="#5b6b86">рантайм: MV, арена, w_*</text>
-    <text x="895" y="270" font-size="19" font-weight="800" fill="#0b2a5b">mavkaui.c</text>
-    <text x="895" y="292" font-size="14" fill="#5b6b86">reconcile · layout · hit-test</text>
-    <text x="1165" y="109" font-size="18" font-weight="800" fill="#ffffff">iOS</text>
-    <text x="1165" y="129" font-size="14" fill="#cfe0ff">Metal + Swift</text>
-    <text x="1165" y="181" font-size="18" font-weight="800" fill="#ffffff">Android</text>
-    <text x="1165" y="201" font-size="14" fill="#cfe0ff">Canvas + Kotlin/JNI</text>
-    <text x="1165" y="253" font-size="18" font-weight="800" fill="#0057B7">Тести</text>
-    <text x="1165" y="273" font-size="14" fill="#5b6b86">ASan + UBSan</text>
+    <text x="145" y="148" font-size="22" font-weight="800" fill="#1a1a1a">застосунок.м</text>
+    <text x="145" y="174" font-size="15" fill="#4a4000">+ widgets.mvk</text>
+    <text x="425" y="146" font-size="22" font-weight="800" fill="#0b2a5b">Машина Мавки 1.2.0</text>
+    <text x="425" y="172" font-size="15" fill="#5b6b86">оригінал з GitHub: лексер, парсер, виконання</text>
+    <text x="695" y="148" font-size="22" font-weight="800" fill="#1a1a1a">текстове дерево</text>
+    <text x="695" y="174" font-size="15" fill="#4a4000">+ «кінець_кадру»</text>
+    <text x="935" y="148" font-size="22" font-weight="800" fill="#ffffff">mavkaui.c</text>
+    <text x="935" y="174" font-size="15" fill="#9db8e8">reconcile · layout · hit-test</text>
+    <text x="1165" y="118" font-size="18" font-weight="800" fill="#ffffff">iOS</text>
+    <text x="1165" y="138" font-size="14" fill="#cfe0ff">Metal + Swift</text>
+    <text x="1165" y="186" font-size="18" font-weight="800" fill="#ffffff">Android</text>
+    <text x="1165" y="206" font-size="14" fill="#cfe0ff">Canvas + Kotlin/JNI</text>
   </g>
-  <!-- стрілки ряду 1 -->
   <g stroke="#5b6b86" stroke-width="2.5" fill="none" marker-end="url(#arr)">
-    <path d="M240 142 H284"/>
-    <path d="M510 142 H554"/>
-    <path d="M730 142 H804"/>
-    <path d="M645 238 V212 Q645 190 668 190 H850 Q880 190 880 186" />
-    <path d="M895 238 V190"/>
-    <path d="M1010 128 Q1050 128 1084 112"/>
-    <path d="M1010 142 Q1050 170 1084 184"/>
-    <path d="M1010 156 Q1050 230 1084 256"/>
+    <path d="M250 152 H294"/>
+    <path d="M550 152 H594"/>
+    <path d="M790 152 H834"/>
+    <path d="M1030 140 Q1060 122 1084 122"/>
+    <path d="M1030 164 Q1060 190 1084 190"/>
   </g>
 
-  <!-- ряд 2: кадр -->
-  <text x="40" y="364" font-size="22" font-weight="800" fill="#0b2a5b">Один кадр у роботі</text>
-  <g filter="url(#sh)">
-    <path d="M40 386 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0057B7"/>
-    <path d="M212 386 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0057B7"/>
-    <path d="M384 386 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#FFD700"/>
-    <path d="M556 386 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#FFD700"/>
-    <path d="M728 386 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0b2a5b"/>
-    <path d="M900 386 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0b2a5b"/>
-    <path d="M1072 386 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0057B7"/>
+  <!-- ряд 2: запасний шлях (mavkac) -->
+  <text x="40" y="250" font-size="15" font-weight="700" fill="#5b6b86">ЗАПАСНИЙ ШЛЯХ: КОМПІЛЯЦІЯ В C (БЕЗ МАШИНИ)</text>
+  <g filter="url(#sh)" opacity="0.92">
+    <rect x="40" y="264" width="210" height="70" rx="14" fill="#FFD700"/>
+    <rect x="300" y="264" width="250" height="70" rx="14" fill="#FFD700"/>
+    <rect x="600" y="264" width="190" height="70" rx="14" fill="#FFD700"/>
+    <rect x="840" y="264" width="190" height="70" rx="14" fill="#ffffff" stroke="#b9cdee"/>
+    <rect x="1090" y="264" width="150" height="70" rx="14" fill="#ffffff" stroke="#0057B7" stroke-width="2"/>
   </g>
   <g text-anchor="middle">
-    <text x="123" y="415" font-size="18" font-weight="800" fill="#fff">Тап / жест</text>
-    <text x="123" y="437" font-size="13" fill="#cfe0ff">палець</text>
-    <text x="295" y="415" font-size="18" font-weight="800" fill="#fff">hit-test</text>
-    <text x="295" y="437" font-size="13" fill="#cfe0ff">подія кнопки</text>
-    <text x="467" y="415" font-size="18" font-weight="800" fill="#1a1a1a">app_event</text>
-    <text x="467" y="437" font-size="13" fill="#4a4000">змінює стан</text>
-    <text x="639" y="415" font-size="18" font-weight="800" fill="#1a1a1a">будувати()</text>
-    <text x="639" y="437" font-size="13" fill="#4a4000">нове дерево</text>
-    <text x="811" y="415" font-size="18" font-weight="800" fill="#fff">reconcile</text>
-    <text x="811" y="437" font-size="13" fill="#9db8e8">що змінилось?</text>
-    <text x="983" y="415" font-size="18" font-weight="800" fill="#fff">layout</text>
-    <text x="983" y="437" font-size="13" fill="#9db8e8">лише змінене</text>
-    <text x="1155" y="415" font-size="18" font-weight="800" fill="#fff">GPU малює</text>
-    <text x="1155" y="437" font-size="13" fill="#cfe0ff">Metal / Canvas</text>
+    <text x="145" y="295" font-size="20" font-weight="800" fill="#1a1a1a">застосунок.м</text>
+    <text x="145" y="319" font-size="14" fill="#4a4000">той самий код</text>
+    <text x="425" y="295" font-size="20" font-weight="800" fill="#1a1a1a">mavkac.py</text>
+    <text x="425" y="319" font-size="14" fill="#4a4000">власний компілятор підмножини</text>
+    <text x="695" y="295" font-size="20" font-weight="800" fill="#1a1a1a">app.c</text>
+    <text x="695" y="319" font-size="14" fill="#4a4000">+ mavka_rt.h</text>
+    <text x="935" y="295" font-size="19" font-weight="800" fill="#0b2a5b">clang / NDK</text>
+    <text x="935" y="319" font-size="14" fill="#5b6b86">разом із mavkaui.c</text>
+    <text x="1165" y="295" font-size="18" font-weight="800" fill="#0057B7">Тести</text>
+    <text x="1165" y="319" font-size="14" fill="#5b6b86">test-vm.sh: кадри збігаються</text>
   </g>
+  <g stroke="#5b6b86" stroke-width="2.5" fill="none" marker-end="url(#arr)">
+    <path d="M250 299 H294"/>
+    <path d="M550 299 H594"/>
+    <path d="M790 299 H834"/>
+    <path d="M1030 299 H1084" stroke-dasharray="6 5"/>
+  </g>
+
+  <!-- ряд 3: кадр -->
+  <text x="40" y="394" font-size="22" font-weight="800" fill="#0b2a5b">Один кадр у роботі (режим VM)</text>
+  <g filter="url(#sh)">
+    <path d="M40 416 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0057B7"/>
+    <path d="M212 416 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0b2a5b"/>
+    <path d="M384 416 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0057B7"/>
+    <path d="M556 416 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#ffffff" stroke="#FFD700" stroke-width="3"/>
+    <path d="M728 416 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#FFD700"/>
+    <path d="M900 416 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0b2a5b"/>
+    <path d="M1072 416 h150 l16 33 l-16 33 h-150 l16 -33 z" fill="#0057B7"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="123" y="445" font-size="18" font-weight="800" fill="#fff">Тап / жест</text>
+    <text x="123" y="467" font-size="13" fill="#cfe0ff">палець</text>
+    <text x="295" y="445" font-size="18" font-weight="800" fill="#fff">hit-test</text>
+    <text x="295" y="467" font-size="13" fill="#9db8e8">подія кнопки</text>
+    <text x="467" y="445" font-size="18" font-weight="800" fill="#fff">stdin Машини</text>
+    <text x="467" y="467" font-size="13" fill="#cfe0ff">рядок події</text>
+    <text x="639" y="445" font-size="18" font-weight="800" fill="#0b2a5b">при_події</text>
+    <text x="639" y="467" font-size="13" fill="#5b6b86">змінює стан</text>
+    <text x="811" y="445" font-size="18" font-weight="800" fill="#1a1a1a">будувати()</text>
+    <text x="811" y="467" font-size="13" fill="#4a4000">нове дерево-текст</text>
+    <text x="983" y="445" font-size="18" font-weight="800" fill="#fff">reconcile</text>
+    <text x="983" y="467" font-size="13" fill="#9db8e8">+ layout змін</text>
+    <text x="1155" y="445" font-size="18" font-weight="800" fill="#fff">GPU малює</text>
+    <text x="1155" y="467" font-size="13" fill="#cfe0ff">Metal / Canvas</text>
+  </g>
+  <text x="40" y="534" font-size="15" fill="#33445f">Ввід у полі: три рядки в stdin: «~~», подія, «=текст». Скрол (pan) обходить Машину: рушій лише зсуває scroll_y.</text>
 
   <!-- легенда -->
   <g font-size="15" fill="#33445f">
-    <circle cx="48" cy="508" r="8" fill="#0057B7"/><text x="64" y="513">Платформа (Swift / Kotlin)</text>
-    <circle cx="288" cy="508" r="8" fill="#FFD700"/><text x="304" y="513">Застосунок (Мавка → C)</text>
-    <circle cx="518" cy="508" r="8" fill="#0b2a5b"/><text x="534" y="513">Рушій (C)</text>
-    <text x="1240" y="513" text-anchor="end" fill="#7a8aa6">скрол (pan) обходить застосунок: лише зсуває scroll_y</text>
+    <circle cx="48" cy="588" r="8" fill="#0057B7"/><text x="64" y="593">Платформа (Swift / Kotlin)</text>
+    <circle cx="288" cy="588" r="8" fill="#FFD700"/><text x="304" y="593">Застосунок і бібліотека віджетів (Мавка)</text>
+    <circle cx="608" cy="588" r="8" fill="#0b2a5b"/><text x="624" y="593">Рушій (C)</text>
+    <circle cx="768" cy="588" r="8" fill="#ffffff" stroke="#FFD700" stroke-width="3"/><text x="784" y="593">Оригінальна Машина Мавки</text>
   </g>
 </svg>
