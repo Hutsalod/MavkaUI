@@ -54,11 +54,8 @@
 ```
 
 Потрібні Android Studio (SDK + NDK), `gradle` (скрипт створить `gradlew`) і запущений емулятор або
-телефон з увімкненим налагодженням (`adb devices`). Скрипт компілює `.м` → `android/app/src/main/cpp/app.c`,
-збирає `libmavkaui.so` через CMake (`arm64-v8a`, `x86_64`), встановлює APK й запускає `MainActivity`.
-
-> Android-частину написано, але **ще не збирали й не запускали**. Версії плагінів Gradle в
-> `android/build.gradle.kts` можуть знадобитись підправити під вашу Android Studio.
+телефон з увімкненим налагодженням (`adb devices`). Режим VM (типовий) кладе в `assets` скрипт для Машини, режим `native` компілює `.м` → `android/app/src/main/cpp/app.c`.
+Скрипт збирає `libmavkaui.so` через CMake (`arm64-v8a`, `x86_64`), встановлює APK й запускає `MainActivity`.
 
 ## Режим VM у браузері (Docker)
 
