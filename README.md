@@ -48,12 +48,13 @@
 
 ## Скріншоти
 
-Справжній запуск в iOS Simulator (iPhone 17): застосунок на Мавці, скомпільований у C, малюється через Metal.
+Справжній запуск в iOS Simulator (iPhone 17): застосунок на Мавці, малюється через Metal.
 
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/ios-counter.png" width="280" alt="Лічильник"><br><sub><code>examples/лічильник.м</code></sub></td>
     <td align="center"><img src="docs/screenshots/ios-settings.png" width="280" alt="Вибір і стан: перемикач, прапорець, прогрес"><br><sub>галерея → «Вибір і стан»: стрілка «назад», перемикач, прапорець, прогрес</sub></td>
+    <td align="center"><img src="docs/screenshots/ios-calculator.png" width="280" alt="Калькулятор"><br><sub><code>examples/калькулятор.м</code>: кольорові кнопки, число праворуч, сітка на весь екран</sub></td>
   </tr>
 </table>
 
