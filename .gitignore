@@ -20,6 +20,7 @@ ios/MavkaCore/host/
 ios/MavkaCore/include/
 ios/Native/app.c
 android/app/src/main/cpp/app.c
+android/app/src/main/assets/app.mvk
 
 # Android / Gradle
 android/.gradle/

@@ -1,13 +1,18 @@
 // JNI-міст: Kotlin-в'ю <-> C-рушій. Платформа лише вимірює текст і малює display list.
 #include <jni.h>
 #include <stdlib.h>
-#include "app_api.h"
 #include "mavkaui.h"
+#ifdef MAVKA_VM
+#include "vmhost.h"      // режим VM: справжня Машина Мавки виконує застосунок, рушій малює її дерево
+#else
+#include "app_api.h"     // нативний режим: застосунок скомпільований mavkac
+#endif
 
 static JavaVM *g_vm;
 static jobject g_view;          // глобальне посилання на MuiView
 static jmethodID g_measure;     // float[] measure(String, float, boolean)
 static MuiEngine *g_engine;
+static jmethodID g_on_frame;    // void onVmFrame(): викликається з потоку Машини, коли готовий новий кадр
 
 static void measure_cb(const char *text, float size, int bold, float *w, float *h, void *user) {
   (void)user;
@@ -19,14 +24,47 @@ static void measure_cb(const char *text, float size, int bold, float *w, float *
   (*env)->DeleteLocalRef(env, s); (*env)->DeleteLocalRef(env, r);
 }
 
-JNIEXPORT void JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeInit(JNIEnv *env, jobject self) {
+#ifdef MAVKA_VM
+static void vm_notify(void *user) {
+  (void)user; JNIEnv *env; int attached = 0;
+  if ((*g_vm)->GetEnv(g_vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
+    if ((*g_vm)->AttachCurrentThread(g_vm, &env, NULL) != JNI_OK) return;
+    attached = 1;
+  }
+  (*env)->CallVoidMethod(env, g_view, g_on_frame);
+  (void)attached;      // потік Машини живе весь час роботи застосунку: від'єднувати не треба
+}
+#endif
+
+JNIEXPORT void JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeInit(JNIEnv *env, jobject self, jstring script) {
   (*env)->GetJavaVM(env, &g_vm);
   g_view = (*env)->NewGlobalRef(env, self);
   jclass c = (*env)->GetObjectClass(env, self);
   g_measure = (*env)->GetMethodID(env, c, "measure", "(Ljava/lang/String;FZ)[F");
+  g_on_frame = (*env)->GetMethodID(env, c, "onVmFrame", "()V");
   g_engine = mui_create(measure_cb, NULL);
+#ifdef MAVKA_VM
+  const char *path = (*env)->GetStringUTFChars(env, script, NULL);
+  vmhost_start(path, vm_notify, NULL);
+  (*env)->ReleaseStringUTFChars(env, script, path);
+#else
+  (void)script;
   app_init();
   mui_set_root(g_engine, app_build());
+#endif
+}
+
+// Режим VM: забрати останній кадр Машини й застосувати його (викликається з потоку інтерфейсу). true — кадр був.
+JNIEXPORT jboolean JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeApplyFrame(JNIEnv *env, jobject self) {
+  (void)env; (void)self;
+#ifdef MAVKA_VM
+  char *f = vmhost_take_frame();
+  if (!f) return JNI_FALSE;
+  mui_set_tree(g_engine, f); free(f);
+  return JNI_TRUE;
+#else
+  return JNI_FALSE;
+#endif
 }
 
 JNIEXPORT void JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeLayout(JNIEnv *env, jobject self, jfloat w, jfloat h) {
@@ -67,8 +105,12 @@ JNIEXPORT jboolean JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeTap(JNIEnv
   (void)env; (void)self;
   const char *ev = mui_hit_test(g_engine, x, y);
   if (!ev) return JNI_FALSE;
+#ifdef MAVKA_VM
+  vmhost_send(ev);       // кадр прийде з потоку Машини: onVmFrame
+#else
   app_event(ev);
   mui_set_root(g_engine, app_build());
+#endif
   return JNI_TRUE;
 }
 
@@ -85,8 +127,12 @@ JNIEXPORT jobjectArray JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeHitFie
 JNIEXPORT void JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeText(JNIEnv *env, jobject self, jstring ev, jstring text) {
   (void)self;
   const char *e = (*env)->GetStringUTFChars(env, ev, NULL), *t = (*env)->GetStringUTFChars(env, text, NULL);
+#ifdef MAVKA_VM
+  vmhost_send_text(e, t);
+#else
   app_event_text(e, t);
   mui_set_root(g_engine, app_build());
+#endif
   (*env)->ReleaseStringUTFChars(env, ev, e); (*env)->ReleaseStringUTFChars(env, text, t);
 }
 

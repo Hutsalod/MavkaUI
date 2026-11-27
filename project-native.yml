@@ -12,7 +12,7 @@ targets:
       - path: ios/AppNative
       - path: ios/Shared
       - path: engine
-        excludes: ["tests/**"]
+        excludes: ["tests/**", "vmhost.c"]   # хост Машини потрібен лише режиму VM
         compilerFlags: ["-w"]
       - path: ios/Native
         compilerFlags: ["-w"]

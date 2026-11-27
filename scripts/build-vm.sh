@@ -19,10 +19,12 @@ int main(int argc, char **argv) {
 CEOF
 JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 export CC OUT
-ls ios/MavkaCore/src/*.c ios/MavkaCore/host/*.c "$OUT/main.c" | xargs -n 1 -P "$JOBS" bash -c '
-  f="$1"; o="$OUT/obj_$(echo "$f" | cksum | cut -d" " -f1).o"
+ls ios/MavkaCore/src/*.c ios/MavkaCore/host/*.c | xargs -n 1 -P "$JOBS" bash -c '
+  f="$1"; o="$OUT/lib_$(echo "$f" | cksum | cut -d" " -f1).o"
   if [ ! -f "$o" ] || [ "$f" -nt "$o" ]; then
     $CC -w -O0 -Iios/MavkaCore/include -Iios/MavkaCore -DMAVKA_VERSION="\"1.2.0\"" -c "$f" -o "$o" || { echo "ПОМИЛКА: $f"; exit 255; }
   fi' _
-$CC "$OUT"/obj_*.o -lm -o "$OUT/mavka"
+$CC -w -O0 -Iios/MavkaCore/include -Iios/MavkaCore -c "$OUT/main.c" -o "$OUT/main.o"
+$CC -w -O0 -Iios/MavkaCore/include -Iios/MavkaCore -Iios/App -c ios/App/mavka_bridge.c -o "$OUT/bridge.o"
+$CC "$OUT"/lib_*.o "$OUT/main.o" -lm -o "$OUT/mavka"
 echo "Готово: $OUT/mavka"

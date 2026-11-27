@@ -6,8 +6,9 @@ import android.view.*
 import android.widget.OverScroller
 
 /** Власний рендер: C-рушій рахує layout і display list, тут лише малюємо Canvas-ом (GPU-прискорений) і ловимо жести. */
-class MuiView(ctx: Context) : View(ctx) {
-    private external fun nativeInit()
+class MuiView(ctx: Context, private val script: String? = null) : View(ctx) {
+    private external fun nativeInit(script: String?)
+    private external fun nativeApplyFrame(): Boolean
     private external fun nativeLayout(w: Float, h: Float)
     private external fun nativeCommands(): FloatArray
     private external fun nativeTexts(): Array<String?>
@@ -76,7 +77,11 @@ class MuiView(ctx: Context) : View(ctx) {
         }
     })
 
-    init { nativeInit(); isFocusableInTouchMode = true }
+    init { nativeInit(script); isFocusableInTouchMode = true }
+
+    /** Режим VM: Машина Мавки надрукувала новий кадр (викликається з її потоку). Застосовуємо в потоці інтерфейсу. */
+    @Suppress("unused") // викликається з C
+    fun onVmFrame() { post { if (nativeApplyFrame()) relayout() } }
 
     private fun pushText() { fieldEvent?.let { nativeText(it, fieldText.toString()); relayout() } }
 

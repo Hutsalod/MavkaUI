@@ -6,10 +6,16 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 CC="${CC:-cc}"
 OUT="${OUT:-build/vm-$(uname -s)-$(uname -m)}"
-[ -x $OUT/mavka ] || OUT="$OUT" bash scripts/build-vm.sh
+[ -x $OUT/mavka -a -f $OUT/bridge.o ] || OUT="$OUT" bash scripts/build-vm.sh
 FLAGS="-Wall -Wextra -Wno-unused-function -fsanitize=address,undefined -g -Iengine -Iengine/tests"
 $CC $FLAGS engine/tests/vm_dump.c engine/mavkaui.c -o $OUT/vm_dump
+# хост Машини (його ж використовує Android): запуск, події, ввід у поле, на справжній Машині
+$CC -w -g -Iengine -Iios/MavkaCore -Iios/App engine/tests/test_vmhost.c engine/vmhost.c "$OUT/bridge.o" "$OUT"/lib_*.o -lm -lpthread -o "$OUT/test_vmhost"
 fail=0
+for pair in "калькулятор:calc" "нотатки:notes"; do
+  cat mavka-ui/widgets.mvk "examples/${pair%%:*}.м" > "$OUT/host_${pair##*:}.м"
+  timeout 60 "$OUT/test_vmhost" "$OUT/host_${pair##*:}.м" "${pair##*:}" || { echo "✗ хост Машини (${pair##*:})"; fail=1; }
+done
 for ev in engine/tests/vm/*.events; do
   name="$(basename "$ev" .events)"
   src="examples/$name.м"

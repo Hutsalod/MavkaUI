@@ -88,47 +88,52 @@ chmod +x scripts/*.sh run.sh
 
 ### Запуск на iOS
 
-Нативний режим: `mavkac` перекладає код у C, без Машини Мавки. Найшвидший старт:
-
-```
-./scripts/ios-run-native.sh examples/калькулятор.м
-```
-
-Режим VM: застосунок виконує справжня Машина Мавки, а рушій малює її текстове дерево. Якщо
-`ios/MavkaCore` немає, скрипт сам завантажить Машину з GitHub і перекладе її в C (потрібен Docker,
+Основний режим: **VM**. Застосунок виконує справжня Машина Мавки, а рушій малює її текстове дерево.
+Якщо `ios/MavkaCore` немає, скрипт сам завантажить Машину з GitHub і перекладе її в C (потрібен Docker,
 перший раз це кілька хвилин):
 
 ```
 ./scripts/ios-run.sh examples/калькулятор.м
 ```
 
-Замість `калькулятор.м` підставте будь-який файл з `examples/`. Без аргументу нативний скрипт запускає галерею.
+Запасний режим без Машини: `mavkac` перекладає код у C:
+
+```
+./scripts/ios-run-native.sh examples/калькулятор.м
+```
+
+Замість `калькулятор.м` підставте будь-який файл з `examples/`. Без аргументу запускається галерея.
 `ios-run.sh` перезаписує `ios/App/Resources/*.mvk`: ці зміни комітити не треба
 (`git checkout ios/App/Resources`).
 
-На справжній iPhone відкрийте згенерований `MavkaUINative.xcodeproj` (нативний режим) або
-`MavkaUI.xcodeproj` (VM) у Xcode, оберіть свою команду підпису у Signing & Capabilities і натисніть Run.
+На справжній iPhone відкрийте згенерований `MavkaUI.xcodeproj` (VM) або `MavkaUINative.xcodeproj` (запасний режим)
+у Xcode, оберіть свою команду підпису у Signing & Capabilities і натисніть Run.
 
 ### Запуск на Android
 
-Android працює лише в нативному режимі (`mavkac` перекладає код у C, рушій збирається через NDK). Режиму VM на Android поки немає.
+Основний режим: **VM**, той самий хост Машини (`engine/vmhost.c`), що перевіряється `test-vm.sh`.
 
 1. Встановіть Android Studio. У SDK Manager поставте Android SDK Platform, **NDK (Side by side)** і CMake.
 2. Запустіть емулятор (Device Manager) або підключіть телефон з увімкненим налагодженням за USB. Перевірте, що `adb devices` бачить пристрій.
 3. Якщо Gradle не знаходить SDK, створіть `android/local.properties` з рядком `sdk.dir=/шлях/до/Android/sdk`.
-4. Запустіть:
+4. Запустіть (Docker потрібен лише раз, щоб завантажити Машину):
 
 ```
 ./scripts/android-run.sh examples/калькулятор.м
 ```
 
-Скрипт створює `android/app/src/main/cpp/app.c`, за потреби генерує `gradlew` (потрібен `gradle`, `brew install gradle`),
-збирає `libmavkaui.so` для `arm64-v8a` і `x86_64`, ставить APK і запускає застосунок.
-Без аргументу запускається галерея. Можна також відкрити папку `android` в Android Studio й натиснути Run
-(спершу виконайте крок з `mavkac` нижче).
+Запасний режим без Машини:
 
-> Android-частину ще не збирали й не запускали на пристрої: версії плагінів Gradle в `android/build.gradle.kts`
-> можуть знадобитись підправити під вашу Android Studio.
+```
+./scripts/android-run.sh examples/калькулятор.м native
+```
+
+Скрипт збирає `libmavkaui.so` для `arm64-v8a` і `x86_64`, ставить APK й запускає застосунок. Без аргументу запускається галерея.
+Можна також відкрити папку `android` в Android Studio й натиснути Run (для режиму VM додайте в Gradle аргумент `-PmavkaVm=true`
+і покладіть скрипт у `android/app/src/main/assets/app.mvk`).
+
+> Android-частину ще не збирали й не запускали на пристрої: хост Машини перевірено лише на десктопі, а версії плагінів Gradle
+> в `android/build.gradle.kts` і збірка Машини під NDK можуть потребувати правок.
 
 ### Інші команди
 

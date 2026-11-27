@@ -17,40 +17,40 @@
 
 ## iOS
 
+Основний режим: **VM**. Застосунок виконує справжня Машина Мавки, а рушій малює її текстове дерево.
+Потрібні Xcode, iOS Simulator, `brew install xcodegen` і Docker (лише щоб завантажити Машину з GitHub):
+
 ```
-brew install xcodegen          # один раз
+./scripts/ios-run.sh [examples/файл.м]
+```
+
+`ios/MavkaCore/{src,include,host}` не лежать у репозиторії (`.gitignore`): `run.sh ios-export` клонує
+`mavka-ukr/mavka` на закріпленому коміті `c9b8ba2` (див. `Dockerfile`), перекладає в C і кладе сюди. Якщо папки немає,
+`ios-run.sh` і `build-vm.sh` запускають цей експорт самі.
+
+Щоб запустити на телефоні, відкрийте згенерований `MavkaUI.xcodeproj` у Xcode й оберіть свою команду підпису.
+
+### Запасний режим: компіляція в C (без Машини)
+
+```
 ./scripts/ios-run-native.sh                    # галерея
 ./scripts/ios-run-native.sh examples/профіль.м # інший приклад
 ```
 
-Потрібні Xcode та iOS Simulator. Скрипт:
+Скрипт:
 
-1. компілює `.м` → `ios/Native/app.c`;
+1. компілює `.м` → `ios/Native/app.c` (`mavkac`);
 2. генерує `MavkaUINative.xcodeproj` з `project-native.yml`;
 3. збирає (`xcodebuild`, повний лог у `build/ios-native-build.log`; при помилці **стару збірку не
    встановлює** й показує рядки `error:`);
 4. завантажує симулятор, встановлює й запускає `studio.hutsalod.mavkauinative`.
 
-Щоб запустити на телефоні, відкрийте згенерований `.xcodeproj` у Xcode й оберіть свою команду підпису.
-
-### iOS з VM Мавки (необов'язково)
-
-Варіант `project.yml` вбудовує справжню VM Мавки в застосунок. Потрібен Docker (для компілятора Ціль):
-
-```
-./run.sh ios-export            # згенерувати C-джерела Мавки в ios/MavkaCore
-./scripts/ios-run.sh [examples/файл.м]   # зібрати й запустити варіант із VM
-```
-
-`ios/MavkaCore/{src,include,host}` не лежать у репозиторії (`.gitignore`): `run.sh ios-export` клонує
-`mavka-ukr/mavka` на закріпленому коміті `c9b8ba2` (див. `Dockerfile`), перекладає в C і кладе сюди. Якщо папки немає,
-`ios-run.sh` і `build-vm.sh` запускають цей експорт самі (потрібен Docker).
-
 ## Android
 
 ```
-./scripts/android-run.sh                       # галерея
+./scripts/android-run.sh                       # галерея, режим VM (основний)
 ./scripts/android-run.sh examples/стрічка.м
+./scripts/android-run.sh examples/стрічка.м native   # запасний режим без Машини
 ```
 
 Потрібні Android Studio (SDK + NDK), `gradle` (скрипт створить `gradlew`) і запущений емулятор або
@@ -78,11 +78,11 @@ Apple Silicon Docker запускає `linux/amd64`). `dev` тримає **од�
 |---|---|
 | `scripts/test.sh` | усі тести (рушій + компілятор + приклади) |
 | `scripts/test-compiler.sh` | компіляція прикладів і тести застосунків |
-| `scripts/ios-run-native.sh` | iOS: Мавка → C → Xcode → симулятор |
-| `scripts/ios-run.sh` | iOS з вбудованою VM Мавки |
+| `scripts/ios-run.sh` | iOS, режим VM (основний) |
+| `scripts/ios-run-native.sh` | iOS, запасний режим: Мавка → C → Xcode → симулятор |
 | `scripts/export-ios-sources.sh` | Мавка (Ціль) → C для Xcode (через `./run.sh ios-export`) |
 | `scripts/pick-sim.sh` | вибір iPhone-симулятора |
-| `scripts/android-run.sh` | Android: Мавка → C → NDK → APK → запуск |
+| `scripts/android-run.sh` | Android: режим VM (основний) або `native` (Мавка → C → NDK) → APK → запуск |
 | `run.sh` | Docker: тести Мавки, запуск `.м`, `dev`, `ios-export` |
 
 ## Типові проблеми
