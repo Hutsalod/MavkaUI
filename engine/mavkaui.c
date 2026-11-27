@@ -80,6 +80,25 @@ static void add_child(Node *p, Node *c) {
 }
 
 // ---------- розбір ----------
+// У текстовому форматі (режим VM) складені аргументи розділяються "^^"; рушій зберігає їх з \x1f:
+//   перемикач/прапорець "підпис^^0|1", вкладки "а|б|в^^активна" — останній роздільник;
+//   поле "підказка^^значення" — перший; перехід "вид^^мс^^ключ" — перші два.
+static void text_separators(Node *n) {
+  int count = n->kind == K_FIELD ? 1 : n->kind == K_TRANSITION ? 2 : 0, last = n->kind == K_SWITCH || n->kind == K_CHECK || n->kind == K_TABS;
+  if (!count && !last) return;
+  char *a = n->arg;
+  if (last) {
+    char *p = NULL;
+    for (char *q = strstr(a, "^^"); q; q = strstr(q + 1, "^^")) p = q;
+    if (p) { *p = '\x1f'; memmove(p + 1, p + 2, strlen(p + 2) + 1); }
+    return;
+  }
+  for (int k = 0; k < count; k++) {
+    char *p = strstr(a, "^^"); if (!p) return;
+    *p = '\x1f'; memmove(p + 1, p + 2, strlen(p + 2) + 1); a = p + 1;
+  }
+}
+
 static Node *parse(const char *text) {
   Node *root = calloc(1, sizeof(Node)); root->needs_layout = 1; root->kind = K_COLUMN; root->arg = mui_dup("", 0);
   Node *stack[64]; int depth[64]; int sp = 0;
@@ -98,10 +117,20 @@ static Node *parse(const char *text) {
     Node *n = calloc(1, sizeof(Node)); n->needs_layout = 1; n->changed = 1;
     n->kind = kind_of(body, klen);
     const char *arg = sep ? sep + 1 : body + blen; size_t alen = blen - (sep ? klen + 1 : klen);
+    // Подія (або стиль тексту) — після останнього " @". Для текстів " @" вважається подією лише тоді,
+    // коли хвіст схожий на стиль "розмір,вага,#колір" (щоб не ламати звичайний текст зі знаком @).
     const char *at = NULL;
-    for (size_t i = 0; i + 1 < alen; i++) if (arg[i] == ' ' && arg[i + 1] == '@') { at = arg + i; break; }
-    if (n->kind == K_BUTTON && at) { n->arg = mui_dup(arg, (size_t)(at - arg)); n->event = mui_dup(at + 2, alen - (size_t)(at - arg) - 2); }
+    for (size_t i = 0; i + 1 < alen; i++) if (arg[i] == ' ' && arg[i + 1] == '@') at = arg + i;
+    int takes_event = n->kind == K_BUTTON || n->kind == K_SCREEN || n->kind == K_SWITCH || n->kind == K_CHECK ||
+                      n->kind == K_FIELD || n->kind == K_TABS || n->kind == K_TEXT || n->kind == K_BIGTEXT;
+    if (at && (n->kind == K_TEXT || n->kind == K_BIGTEXT)) {
+      int commas = 0, ok = 1;
+      for (const char *q = at + 2; q < arg + alen; q++) { if (*q == ',') commas++; else if (!strchr("0123456789.#abcdefABCDEF", *q)) ok = 0; }
+      if (commas != 2 || !ok) takes_event = 0;
+    }
+    if (takes_event && at) { n->arg = mui_dup(arg, (size_t)(at - arg)); n->event = mui_dup(at + 2, alen - (size_t)(at - arg) - 2); }
     else { n->arg = mui_dup(arg, alen); n->event = mui_dup("", 0); }
+    text_separators(n);
     while (sp > 1 && depth[sp - 1] >= indent) sp--;
     add_child(stack[sp - 1], n);
     if (sp < 64) { stack[sp] = n; depth[sp] = indent; sp++; }
