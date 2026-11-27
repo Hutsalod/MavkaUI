@@ -39,7 +39,7 @@ brew install xcodegen          # один раз
 
 ```
 ./run.sh ios-export            # згенерувати C-джерела Мавки в ios/MavkaCore
-./scripts/ios-run.sh           # зібрати й запустити варіант із VM
+./scripts/ios-run.sh [examples/файл.м]   # зібрати й запустити варіант із VM
 ```
 
 `ios/MavkaCore/{src,include,host}` — згенеровані файли (великі, у `.gitignore`).

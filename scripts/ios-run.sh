@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")/.."
 command -v xcodegen >/dev/null || { echo "Встановіть XcodeGen: brew install xcodegen"; exit 1; }
 [ -d ios/MavkaCore/src ] || { echo "Спершу: ./run.sh ios-export"; exit 1; }
-cp examples/лічильник.м ios/App/Resources/counter.mvk
+cp "${1:-examples/лічильник.м}" ios/App/Resources/counter.mvk   # застосунок: ./scripts/ios-run.sh examples/калькулятор.м
 cp mavka-ui/widgets.mvk ios/App/Resources/widgets.mvk
 xcodegen generate
 UDID=$(bash scripts/pick-sim.sh)
