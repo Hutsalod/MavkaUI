@@ -14,7 +14,8 @@ WIDGETS = {"Екран": ("w_screen", 2), "Колонка": ("w_column", 1), "Р
            "Прокрутка": ("w_scroll", 1), "Розтягнути": ("w_expanded", 1), "Поля": ("w_padding", 2),
            "Стек": ("w_stack", 1), "Картка": ("w_card", 1), "Поле": ("w_field", 3),
            "Роздільник": ("w_divider", 0), "Перемикач": ("w_switch", 3), "Прапорець": ("w_check", 3),
-           "Прогрес": ("w_progress", 1), "Вкладки": ("w_tabs", 3), "Тема": ("w_theme", 2), "Значок": ("w_badge", 1)}
+           "Прогрес": ("w_progress", 1), "Вкладки": ("w_tabs", 3), "Тема": ("w_theme", 2), "Значок": ("w_badge", 1),
+           "Перехід": ("w_transition", 3)}
 
 class CompileError(Exception):
     def __init__(self, line, msg): super().__init__(f"рядок {line}: {msg}"); self.line = line
@@ -364,6 +365,7 @@ class Gen:
                         return f"w_text_style({self.e(x[2][0])}, {', '.join(extra)})"
                     if n == "Екран" and len(x[2]) == 3: cname, cnt = "w_screen3", 3
                     if n in ("Колонка", "Рядок") and len(x[2]) == 4:      # з вирівнюванням: (діти, головна, поперечна, проміжок)
+                    if n == "Перехід" and len(x[2]) == 4: cname, cnt = "w_transition4", 4      # (вид, ключ, дитина, мс)
                         cname, cnt = cname + "4", 4
                     if len(x[2]) != cnt: raise CompileError(x[3], f"{n} приймає {cnt} аргумент(и)")
                     return f"{cname}({', '.join(self.e(a) for a in x[2])})"

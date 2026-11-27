@@ -197,8 +197,96 @@ static void test_animation(void) {
   puts("АНІМАЦІЇ (перемикач, перехід екрана): ТЕСТИ ПРОЙШЛИ");
 }
 
+// ---------- Перехід між вікнами ----------
+static MuiNode *mk_tr(const char *kind, const char *key, MuiNode *child) {
+  char arg[128]; snprintf(arg, sizeof arg, "%s\x1f" "300\x1f%s", kind, key);
+  MuiNode *t = mui_node_new("перехід", arg, ""); mui_node_add(t, child); return t;
+}
+static float title_x(MuiEngine *e, const char *title, uint32_t *color) {
+  size_t n; const MuiCmd *c = mui_display_list(e, &n);
+  for (size_t i = 0; i < n; i++) if (c[i].text && !strcmp(c[i].text, title)) { if (color) *color = c[i].color; return c[i].x; }
+  return -9999;
+}
+static MuiNode *ex(MuiNode *c) { MuiNode *x = mui_node_new("розтягнути", "", ""); mui_node_add(x, c); return x; }
+static void test_transition(void) {
+  MuiEngine *e = mui_create(measure, NULL);
+  // перший показ і та сама позиція — без анімації
+  mui_set_root(e, mk_tr("зсув", "A", mk_screen("Перша", "", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  assert(mui_tick(e, 0) == 0);
+  mui_set_root(e, mk_tr("зсув", "A", mk_screen("Перша", "", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  assert(mui_tick(e, 0) == 0);
+  float rest = title_x(e, "Перша", NULL);
+
+  // зсув: новий ключ -> нове заїжджає справа, старе (знімок) трохи їде вліво
+  mui_set_root(e, mk_tr("зсув", "B", mk_screen("Друга", "назад", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  assert(mui_tick(e, 0) == 1);
+  assert(title_x(e, "Друга", NULL) > 300);                       // за правим краєм
+  assert(title_x(e, "Перша", NULL) == rest);                     // знімок ще на місці
+  assert(mui_tick(e, 130) == 1); mui_layout(e, 390, 844);
+  float nx = title_x(e, "Друга", NULL), gx = title_x(e, "Перша", NULL);
+  printf("перехід: нове x=%.1f, старе x=%.1f\n", nx, gx);
+  assert(nx < 300 && nx > 52 && gx < rest && gx > rest - 120);
+  assert(!mui_hit_test(e, 20, 28));                               // тапи ігноруються під час переходу
+  for (int i = 0; i < 20 && mui_tick(e, 50); i++) {}
+  mui_layout(e, 390, 844);
+  assert(title_x(e, "Перша", NULL) == -9999);                    // знімок зник
+  assert(title_x(e, "Друга", NULL) > 51.9f && title_x(e, "Друга", NULL) < 52.1f);
+  assert(mui_tick(e, 16) == 0);                                   // спокій
+
+  // стрілка «назад» усередині Переходу не запускає власну анімацію екрана
+  mui_set_root(e, mk_tr("зсув", "B", mk_screen("Друга", "", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  assert(mui_tick(e, 0) == 0);
+
+  // згасання: нове проявляється (прозорість росте), старе лишається під ним
+  mui_set_root(e, mk_tr("згасання", "C", mk_screen("Третя", "", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  uint32_t col0, col1;
+  assert(title_x(e, "Третя", &col0) > -9000 && title_x(e, "Друга", NULL) > -9000);
+  assert((col0 >> 24) == 0);                                      // на старті повністю прозоре
+  assert(mui_tick(e, 150) == 1); mui_layout(e, 390, 844);
+  title_x(e, "Третя", &col1);
+  printf("згасання: альфа %u -> %u\n", col0 >> 24, col1 >> 24);
+  assert((col1 >> 24) > 0 && (col1 >> 24) < 255);
+  for (int i = 0; i < 20 && mui_tick(e, 50); i++) {}
+  mui_layout(e, 390, 844);
+  title_x(e, "Третя", &col1); assert((col1 >> 24) == 255);
+
+  // зворотний зсув: знімок виїжджає вправо поверх нового
+  mui_set_root(e, mk_tr("зсув_назад", "D", mk_screen("Четверта", "", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  assert(mui_tick(e, 130) == 1); mui_layout(e, 390, 844);
+  assert(title_x(e, "Третя", NULL) > rest);                       // старе поїхало вправо
+  for (int i = 0; i < 20 && mui_tick(e, 50); i++) {}
+
+  // «без» — миттєво
+  mui_set_root(e, mk_tr("без", "E", mk_screen("П'ята", "", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  assert(mui_tick(e, 0) == 0 && title_x(e, "Четверта", NULL) == -9999);
+
+  // нова зміна під час анімації: попередній знімок відкидається без витоків (перевіряє ASan)
+  mui_set_root(e, mk_tr("карусель", "F", mk_screen("Шоста", "", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  mui_tick(e, 50); mui_layout(e, 390, 844);
+  mui_set_root(e, mk_tr("карусель", "G", mk_screen("Сьома", "", mui_node_new("текст", "x", "")))); mui_layout(e, 390, 844);
+  for (int i = 0; i < 20 && mui_tick(e, 50); i++) { mui_layout(e, 390, 844); }
+  mui_layout(e, 390, 844);
+  assert(title_x(e, "Сьома", NULL) > 15.9f && title_x(e, "Сьома", NULL) < 16.1f);
+  mui_destroy(e);
+
+  // прокрутка нового вікна починається з нуля
+  e = mui_create(measure, NULL);
+  MuiNode *sc = mui_node_new("прокрутка", "", "");
+  for (int i = 0; i < 120; i++) mui_node_add(sc, mui_node_new("текст", "рядок", ""));
+  mui_set_root(e, mk_tr("зсув", "A", mk_screen("А", "", ex(sc)))); mui_layout(e, 390, 844);
+  assert(mui_scroll(e, 200, 300, 500)); mui_layout(e, 390, 844);
+  sc = mui_node_new("прокрутка", "", "");
+  for (int i = 0; i < 120; i++) mui_node_add(sc, mui_node_new("текст", "рядок", ""));
+  mui_set_root(e, mk_tr("зсув", "B", mk_screen("Б", "", ex(sc)))); mui_layout(e, 390, 844);
+  for (int i = 0; i < 20 && mui_tick(e, 50); i++) mui_layout(e, 390, 844);
+  mui_layout(e, 390, 844);
+  assert(mui_scroll(e, 200, 300, -1) == 0);                       // вже нагорі
+  mui_destroy(e);
+}
+
 int main(void) {
   test_animation();
+  test_transition();
   test_flex_wrap();
   test_scroll();
   test_field();

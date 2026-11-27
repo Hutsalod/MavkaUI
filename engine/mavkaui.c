@@ -3,7 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 
-typedef enum { K_SCREEN, K_COLUMN, K_ROW, K_SPACER, K_TEXT, K_BIGTEXT, K_BUTTON, K_SCROLL, K_EXPANDED, K_PADDING, K_STACK, K_CARD, K_FIELD, K_DIVIDER, K_SWITCH, K_CHECK, K_PROGRESS, K_BADGE, K_TABS, K_THEME, K_UNKNOWN } Kind;
+typedef enum { K_SCREEN, K_COLUMN, K_ROW, K_SPACER, K_TEXT, K_BIGTEXT, K_BUTTON, K_SCROLL, K_EXPANDED, K_PADDING, K_STACK, K_CARD, K_FIELD, K_DIVIDER, K_SWITCH, K_CHECK, K_PROGRESS, K_BADGE, K_TABS, K_THEME, K_TRANSITION, K_UNKNOWN } Kind;
 
 typedef struct Node {
   Kind kind;
@@ -21,6 +21,7 @@ typedef struct Node {
   float trans; int dir;               // перехід екрана: залишок 1→0, напрямок +1 (вхід справа) / -1
   char *evbuf; int active;            // вкладки: подія з номером і активна вкладка
   char *wbuf; int *loff; int nlines; float line_h;   // перенесений текст: рядки в одному буфері
+  struct Node *ghost; float tdur;                    // перехід між вікнами: знімок старого вмісту й тривалість, мс
 } Node;
 
 // ---------- теми ----------
@@ -41,6 +42,8 @@ struct MuiEngine {
   float width, height;
   int has_dirty; float dx0, dy0, dx1, dy1;   // брудний прямокутник
   int laid_out;                                // скільки вузлів реально перераховано
+  float alpha;                                 // множник прозорості для малювання (згасання переходу)
+  int trans_depth;                             // >0 під час reconcile всередині Переходу
 };
 
 static void dirty_add(MuiEngine *e, float x, float y, float w, float h) {
@@ -59,7 +62,7 @@ static Kind kind_of(const char *s, size_t n) {
     {"текст", K_TEXT}, {"великий_текст", K_BIGTEXT}, {"кнопка", K_BUTTON},
     {"прокрутка", K_SCROLL}, {"розтягнути", K_EXPANDED}, {"поля", K_PADDING},
     {"стек", K_STACK}, {"картка", K_CARD}, {"поле", K_FIELD},
-    {"роздільник", K_DIVIDER}, {"перемикач", K_SWITCH}, {"прапорець", K_CHECK}, {"прогрес", K_PROGRESS}, {"значок", K_BADGE}, {"вкладки", K_TABS}, {"тема", K_THEME}};
+    {"роздільник", K_DIVIDER}, {"перемикач", K_SWITCH}, {"прапорець", K_CHECK}, {"прогрес", K_PROGRESS}, {"значок", K_BADGE}, {"вкладки", K_TABS}, {"тема", K_THEME}, {"перехід", K_TRANSITION}};
   for (size_t i = 0; i < sizeof t / sizeof *t; i++)
     if (strlen(t[i].name) == n && !memcmp(t[i].name, s, n)) return t[i].k;
   return K_UNKNOWN;
@@ -68,7 +71,7 @@ static Kind kind_of(const char *s, size_t n) {
 static void node_free(Node *n) {
   if (!n) return;
   for (int i = 0; i < n->nch; i++) node_free(n->ch[i]);
-  free(n->ch); free(n->arg); free(n->event); free(n->hintbuf); free(n->wbuf); free(n->loff); free(n->evbuf); free(n);
+  free(n->ch); free(n->arg); free(n->event); free(n->hintbuf); free(n->wbuf); free(n->loff); free(n->evbuf); node_free(n->ghost); free(n);
 }
 
 static void add_child(Node *p, Node *c) {
@@ -106,6 +109,38 @@ static Node *parse(const char *text) {
   return root;
 }
 
+// ---------- Перехід: знімок старого вмісту ----------
+// Глибока копія піддерева разом з уже порахованою розкладкою (x, y, w, h). Знімок не проходить layout:
+// він лише малюється на місці, поки анімується вихід старого вмісту.
+static Node *node_clone(const Node *s) {
+  Node *c = malloc(sizeof(Node)); *c = *s;
+  c->arg = mui_dup(s->arg ? s->arg : "", s->arg ? strlen(s->arg) : 0);
+  c->event = mui_dup(s->event ? s->event : "", s->event ? strlen(s->event) : 0);
+  c->hintbuf = NULL; c->evbuf = NULL; c->ghost = NULL; c->wbuf = NULL; c->loff = NULL;
+  if (s->wbuf) { size_t l = strlen(s->arg); c->wbuf = malloc(l + 1); memcpy(c->wbuf, s->wbuf, l + 1); }
+  if (s->loff) { c->loff = malloc(sizeof(int) * (s->nlines + 1)); memcpy(c->loff, s->loff, sizeof(int) * s->nlines); }
+  c->ch = s->nch ? malloc(sizeof(Node *) * s->nch) : NULL;
+  for (int i = 0; i < s->nch; i++) c->ch[i] = node_clone(s->ch[i]);
+  return c;
+}
+// Новий вміст починає «з чистого аркуша»: прокрутка вгорі, перемикачі без анімації з попереднього екрана.
+static void reset_state(Node *n) {
+  n->scroll_y = 0; n->ainit = 0;
+  for (int i = 0; i < n->nch; i++) reset_state(n->ch[i]);
+}
+// arg переходу: "вид\x1fтривалість_мс\x1fключ"
+static const char *tr_key(const char *a) {
+  const char *u = strchr(a, '\x1f'); if (!u) return "";
+  u = strchr(u + 1, '\x1f'); return u ? u + 1 : "";
+}
+static float tr_duration(const char *a) {
+  const char *u = strchr(a, '\x1f'); return u ? (float)atof(u + 1) : 300.f;
+}
+static int tr_is_none(const char *a) {
+  const char *u = strchr(a, '\x1f'); size_t l = u ? (size_t)(u - a) : strlen(a);
+  return l == strlen("без") && !memcmp(a, "без", l);
+}
+
 // ---------- reconcile : перевикористовуємо вузли того ж виду ----------
 static void dirty_removed(MuiEngine *e, Node *n) {
   if (n->painted) dirty_add(e, n->ax, n->ay, n->aw, n->ah);
@@ -116,7 +151,20 @@ static int reconcile(MuiEngine *e, Node *old, Node *neu) {
   int changed = 0, self = 0;
   if (old->kind != neu->kind || strcmp(old->arg, neu->arg) || strcmp(old->event ? old->event : "", neu->event ? neu->event : ""))
     self = 1;
-  if (old->kind == K_SCREEN && neu->kind == K_SCREEN) {     // push/pop: змінився стан "є стрілка назад"
+  int in_tr = old->kind == K_TRANSITION && neu->kind == K_TRANSITION;
+  if (in_tr) {                                              // змінився ключ -> старий вміст виїжджає, новий заїжджає
+    int key_changed = strcmp(tr_key(old->arg), tr_key(neu->arg)) != 0;
+    if (key_changed && old->nch > 0) {
+      float dur = tr_duration(neu->arg);
+      if (dur > 0 && !tr_is_none(neu->arg) && old->ch[0]->painted) {
+        node_free(old->ghost); old->ghost = node_clone(old->ch[0]);
+        old->trans = 1.f; old->tdur = dur; self = 1;
+      }
+      reset_state(old->ch[0]);
+    }
+    e->trans_depth++;
+  }
+  if (old->kind == K_SCREEN && neu->kind == K_SCREEN && !e->trans_depth) {     // push/pop: змінився стан "є стрілка назад"
     int ob = old->event && *old->event, nb = neu->event && *neu->event;
     if (ob != nb) { old->trans = 1.f; old->dir = nb ? 1 : -1; }
   }
@@ -132,6 +180,7 @@ static int reconcile(MuiEngine *e, Node *old, Node *neu) {
   for (int i = common; i < neu->nch; i++) { add_child(old, neu->ch[i]); neu->ch[i] = NULL; sub++; }
   for (int i = neu->nch; i < old->nch; i++) { dirty_removed(e, old->ch[i]); node_free(old->ch[i]); sub++; }
   if (neu->nch < old->nch) old->nch = neu->nch;
+  if (in_tr) e->trans_depth--;
   if (self) old->changed = 1;
   if (self || sub) old->needs_layout = 1;   // змінився сам вузол або структура під ним
   changed = self + sub;
@@ -318,6 +367,7 @@ static void layout(MuiEngine *e, Node *n, Cons c) {
     n->w = c.maxw < INF ? c.maxw : 300; n->h = 56;
     break;
   }
+  case K_TRANSITION:   // як Тема: обгортка над вмістом; анімацію малює paint
   case K_THEME: {   // обгортка: діти на весь простір, палітра обирається під час малювання
     float w = 0, h = 0;
     for (int i = 0; i < n->nch; i++) { layout(e, n->ch[i], c); n->ch[i]->x = 0; n->ch[i]->y = 0; if (n->ch[i]->w > w) w = n->ch[i]->w; if (n->ch[i]->h > h) h = n->ch[i]->h; }
@@ -420,6 +470,10 @@ static void layout(MuiEngine *e, Node *n, Cons c) {
 
 // ---------- paint -> display list ----------
 static void push(MuiEngine *e, MuiCmd c) {
+  if (e->alpha < 1.f && (c.type == MUI_RECT || c.type == MUI_TEXT)) {
+    uint32_t a = (uint32_t)((float)(c.color >> 24) * e->alpha + 0.5f);
+    c.color = (c.color & 0x00FFFFFFu) | (a << 24);
+  }
   if (e->ncmds == e->cap) { e->cap = e->cap ? e->cap * 2 : 64; e->cmds = realloc(e->cmds, e->cap * sizeof(MuiCmd)); }
   e->cmds[e->ncmds++] = c;
 }
@@ -439,6 +493,48 @@ static uint32_t lerp_col(uint32_t a, uint32_t b, float t) {
     r |= ((uint32_t)(ca + (cb - ca) * t + 0.5f) & 0xFF) << sh;
   }
   return r;
+}
+
+// Види переходів. Частки — від ширини/висоти вікна; «нове» заїжджає з зсуву (nx, ny, nypx) і прозорості na0,
+// «старе» (знімок) відїжджає на (gx, gy). top = 1: знімок малюється над новим (виїжджає назад, як pop).
+typedef struct { const char *name; float nx, ny, nypx, na0, gx, gy; int top; } TrKind;
+static const TrKind TR_KINDS[] = {
+  {"згасання",       0,     0, 0,  0, 0,     0, 0},
+  {"зсув",           1,     0, 0,  1, -0.3f, 0, 0},   // push: нове справа, старе трохи вліво
+  {"зсув_назад",    -0.3f,  0, 0,  1, 1,     0, 1},   // pop: старе виїжджає вправо, нове під ним
+  {"карусель",       1,     0, 0,  1, -1,    0, 0},   // обидва їдуть разом: нове справа
+  {"карусель_назад",-1,     0, 0,  1, 1,     0, 0},
+  {"знизу",          0,     1, 0,  1, 0,     0, 0},   // модальне вікно знизу
+  {"знизу_назад",    0,     0, 0,  1, 0,     1, 1},
+  {"підйом",         0,     0, 24, 0, 0,     0, 0},   // згасання + легкий підйом
+};
+static const TrKind *tr_kind(const char *a) {
+  const char *u = strchr(a, '\x1f'); size_t l = u ? (size_t)(u - a) : strlen(a);
+  for (size_t i = 0; i < sizeof TR_KINDS / sizeof *TR_KINDS; i++)
+    if (strlen(TR_KINDS[i].name) == l && !memcmp(TR_KINDS[i].name, a, l)) return &TR_KINDS[i];
+  return &TR_KINDS[0];
+}
+
+static void paint(MuiEngine *e, Node *n, float ox, float oy);
+
+static void paint_transition(MuiEngine *e, Node *n, float x, float y) {
+  if (n->trans <= 0 || !n->ghost) { for (int i = 0; i < n->nch; i++) paint(e, n->ch[i], x, y); return; }
+  const TrKind *t = tr_kind(n->arg);
+  float k = n->trans * n->trans * n->trans, ease = 1.f - k;   // кубічне пом'якшення (як у переході екрана)
+  const Pal *pal = e->pal; float a0 = e->alpha;
+  MuiCmd cl = {MUI_CLIP, x, y, n->w, n->h, 0, 0, NULL, 0, 0}; push(e, cl);
+  for (int pass = 0; pass < 2; pass++) {
+    int ghost_now = (pass == 0) != (t->top != 0);             // top: знімок другим (над новим)
+    if (ghost_now) {
+      paint(e, n->ghost, x + t->gx * n->w * ease, y + t->gy * n->h * ease);
+      e->pal = pal;
+    } else {
+      e->alpha = a0 * (t->na0 + (1.f - t->na0) * ease);
+      for (int i = 0; i < n->nch; i++) paint(e, n->ch[i], x + t->nx * n->w * k, y + t->ny * n->h * k + t->nypx * k);
+      e->alpha = a0;
+    }
+  }
+  MuiCmd ce = {MUI_CLIP_END, 0, 0, 0, 0, 0, 0, NULL, 0, 0}; push(e, ce);
 }
 
 static void paint(MuiEngine *e, Node *n, float ox, float oy) {
@@ -552,6 +648,7 @@ static void paint(MuiEngine *e, Node *n, float ox, float oy) {
   }
   default: break;
   }
+  if (n->kind == K_TRANSITION) { paint_transition(e, n, x, y); return; }
   if (n->kind == K_SCROLL) {
     MuiCmd cl = {MUI_CLIP, x, y, n->w, n->h, 0, 0, NULL, 0, 0}; push(e, cl);
     for (int i = 0; i < n->nch; i++) {
@@ -567,7 +664,7 @@ static void paint(MuiEngine *e, Node *n, float ox, float oy) {
 
 void mui_layout(MuiEngine *e, float width, float height) {
   if (width != e->width || height != e->height) { dirty_add(e, 0, 0, width, height); }
-  e->width = width; e->height = height; e->ncmds = 0; e->laid_out = 0; e->pal = &PAL_LIGHT;
+  e->width = width; e->height = height; e->ncmds = 0; e->laid_out = 0; e->pal = &PAL_LIGHT; e->alpha = 1.f;
   if (!e->root) return;
   Cons c = {width, width, height, height};
   for (int i = 0; i < e->root->nch; i++) { layout(e, e->root->ch[i], c); e->root->ch[i]->x = e->root->ch[i]->y = 0; paint(e, e->root->ch[i], 0, 0); }
@@ -586,6 +683,7 @@ const MuiCmd *mui_display_list(MuiEngine *e, size_t *count) { *count = e->ncmds;
 static const char *hit_value;
 static const char *hit(Node *n, float ox, float oy, float px, float py, int field) {
   float x = ox + n->x + screen_offset(n), y = oy + n->y, cy = y;
+  if (n->kind == K_TRANSITION && n->trans > 0) return NULL;   // поки вікна міняються, тапи ігноруються
   if (n->kind == K_SCROLL) {
     if (px < x || px > x + n->w || py < y || py > y + n->h) return NULL;
     cy = y - n->scroll_y;
@@ -668,6 +766,11 @@ static int tick_node(MuiEngine *e, Node *n, float dt) {
     n->trans -= dt / 260.f; if (n->trans < 0) n->trans = 0;
     dirty_add(e, n->ax - n->w, n->ay, 3 * n->w, n->ah); act = 1;
   }
+  if (n->kind == K_TRANSITION && n->trans > 0) {
+    n->trans -= dt / (n->tdur > 0 ? n->tdur : 300.f);
+    if (n->trans <= 0) { n->trans = 0; node_free(n->ghost); n->ghost = NULL; }
+    dirty_add(e, n->ax - n->w, n->ay - n->h, 3 * n->w, 3 * n->h); act = 1;
+  }
   for (int i = 0; i < n->nch; i++) if (tick_node(e, n->ch[i], dt)) act = 1;
   return act;
 }
@@ -680,6 +783,6 @@ int mui_tick(MuiEngine *e, float dt_ms) {
 }
 
 MuiEngine *mui_create(MuiMeasureFn measure, void *user) {
-  MuiEngine *e = calloc(1, sizeof *e); e->pal = &PAL_LIGHT; e->measure = measure; e->user = user; return e;
+  MuiEngine *e = calloc(1, sizeof *e); e->pal = &PAL_LIGHT; e->alpha = 1.f; e->measure = measure; e->user = user; return e;
 }
 void mui_destroy(MuiEngine *e) { node_free(e->root); free(e->cmds); free(e); }

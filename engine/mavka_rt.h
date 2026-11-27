@@ -205,4 +205,14 @@ static MV w_switch(MV l, MV on, MV ev) { return mv_toggle("перемикач", 
 static MV w_check(MV l, MV on, MV ev) { return mv_toggle("прапорець", l, on, ev); }
 static MV w_button(MV label, MV event) { return mv_node_with("кнопка", label, mv_fmt(event), mv_nil()); }
 
+// Перехід(вид, ключ, дитина [, мс]) — анімація перемикання між вікнами: коли ключ змінюється, старий вміст
+// виїжджає, а новий заїжджає. Види: згасання, зсув, зсув_назад, карусель, карусель_назад, знизу, знизу_назад,
+// підйом, без. arg = "вид\x1fмс\x1fключ"
+static MV w_transition4(MV kind, MV key, MV child, MV ms) {
+  const char *k = kind.t == MV_NIL ? "" : mv_fmt(kind), *c = key.t == MV_NIL ? "" : mv_fmt(key);
+  double d = ms.t == MV_NUM ? ms.n : 300;
+  size_t n = strlen(k) + strlen(c) + 32; char *a = mv_alloc(n); snprintf(a, n, "%s\x1f%g\x1f%s", k, d, c);
+  return mv_node_with("перехід", mv_str(a), "", mv_list(1, child));
+}
+static MV w_transition(MV kind, MV key, MV child) { return w_transition4(kind, key, child, mv_nil()); }
 #endif
