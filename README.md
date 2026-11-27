@@ -70,14 +70,55 @@
 
 ## Швидкий старт
 
+### Що потрібно
+
+| Інструмент | Для чого |
+|---|---|
+| macOS, Xcode (з iOS Simulator) | запуск на iOS |
+| `brew install xcodegen` | генерація Xcode-проєкту |
+| Docker Desktop | лише режим VM і перегляд у браузері |
+| `cc`, `python3` | тести |
+| Android Studio (SDK + NDK), `gradle` | лише Android |
+
+Один раз після клонування зробіть скрипти виконуваними:
+
+```
+chmod +x scripts/*.sh run.sh
+```
+
+### Запуск на iOS
+
+Нативний режим: `mavkac` перекладає код у C, без Машини Мавки. Найшвидший старт:
+
+```
+./scripts/ios-run-native.sh examples/калькулятор.м
+```
+
+Режим VM: застосунок виконує справжня Машина Мавки, а рушій малює її текстове дерево. Якщо
+`ios/MavkaCore` немає, скрипт сам завантажить Машину з GitHub і перекладе її в C (потрібен Docker,
+перший раз це кілька хвилин):
+
+```
+./scripts/ios-run.sh examples/калькулятор.м
+```
+
+Замість `калькулятор.м` підставте будь-який файл з `examples/`. Без аргументу нативний скрипт запускає галерею.
+`ios-run.sh` перезаписує `ios/App/Resources/*.mvk`: ці зміни комітити не треба
+(`git checkout ios/App/Resources`).
+
+На справжній iPhone відкрийте згенерований `MavkaUINative.xcodeproj` (нативний режим) або
+`MavkaUI.xcodeproj` (VM) у Xcode, оберіть свою команду підпису у Signing & Capabilities і натисніть Run.
+
+### Інші команди
+
 | Що | Команда | Потрібно |
 |---|---|---|
-| Усі тести (рушій + компілятор + приклади) | `./scripts/test.sh` | `cc`, `python3` |
-| iOS-симулятор (скомпільований застосунок) | `./scripts/ios-run-native.sh` | macOS, Xcode, `brew install xcodegen` |
-| Android | `./scripts/android-run.sh` | Android SDK + NDK, `gradle`, емулятор або телефон |
-| Режим VM у браузері (hot-reload-подібний перегляд) | `./run.sh dev examples/лічильник.м` | Docker |
+| Усі тести (рушій, компілятор, приклади) | `./scripts/test.sh` | `cc`, `python3` |
+| Паритет VM і `mavkac`: кадри мають збігатися | `bash scripts/test-vm.sh` | `cc`, `python3` (Машину збере сам) |
+| Android | `./scripts/android-run.sh examples/стрічка.м` | Android SDK + NDK, `gradle`, емулятор |
+| Перегляд у браузері (спрощений макет) | `./run.sh dev examples/калькулятор.м` | Docker |
 
-Інший застосунок замість галереї: `./scripts/ios-run-native.sh examples/профіль.м`.
+Докладно про збірку й проблеми: [docs/BUILD.md](docs/BUILD.md).
 
 ## Віджети (20)
 
