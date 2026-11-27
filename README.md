@@ -130,25 +130,6 @@ Android працює лише в нативному режимі (`mavkac` пе�
 > Android-частину ще не збирали й не запускали на пристрої: версії плагінів Gradle в `android/build.gradle.kts`
 > можуть знадобитись підправити під вашу Android Studio.
 
-### Windows
-
-- **iOS на Windows неможливий:** Xcode й Simulator є лише на macOS.
-- **Android на Windows можливий.** Скрипти `.sh` потребують bash, тому є два способи:
-  - **WSL2 (рекомендовано):** встановіть Ubuntu у WSL, а в ній `python3`, `gcc` і `gradle`. Тоді працюють `./scripts/test.sh`
-    і `./scripts/test-vm.sh`. Для Android через WSL потрібен `adb`, що бачить ваш пристрій
-    (найпростіше підключити емулятор із Windows-версії Android Studio до адреси `adb` хоста).
-  - **Без bash, у PowerShell:** виконайте кроки скрипта вручну з кореня репозиторію (потрібні Python 3, JDK 17, Android Studio з NDK і `adb` у `PATH`):
-
-```
-python tools\mavkac.py examples\калькулятор.м -o android\app\src\main\cpp\app.c
-cd android
-gradle wrapper --gradle-version 8.7
-.\gradlew.bat installDebug
-adb shell am start -n studio.hutsalod.mavkaui/.MainActivity
-```
-
-`gradle wrapper` потрібен лише раз. Режим VM (Docker) і перегляд у браузері теж запускаються через WSL2 з Docker Desktop.
-
 ### Інші команди
 
 | Що | Команда | Потрібно |
