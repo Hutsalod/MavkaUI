@@ -153,6 +153,11 @@ final class MuiCanvas: UIView {
         guard let ev = fieldEvent else { return }
         app_event_text(ev, f.text ?? "")
         rebuildNative()
+#else
+        // VM: подія, потім текст у третьому рядку з «=»; нові рядки прибираємо, щоб не зламати протокол
+        guard let ev = fieldEvent else { return }
+        let clean = (f.text ?? "").replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
+        onEvent?("~~\n\(ev)\n=\(clean)")
 #endif
     }
 
