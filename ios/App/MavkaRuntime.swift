@@ -8,6 +8,8 @@ final class MavkaRuntime: ObservableObject {
     @Published var error: String?
 
     private var eventFd: Int32 = -1   // запис у stdin Мавки
+    private let writeLock = NSLock()
+    private let services = Services()
     private static let marker = "кінець_кадру"
     private static let exitMarker = "\u{1}кінець_мавки"
     private static let ansi = try! NSRegularExpression(pattern: "\u{1B}\\[[0-9;?]*[A-Za-z]")
@@ -54,6 +56,10 @@ final class MavkaRuntime: ObservableObject {
                         DispatchQueue.main.async { self?.error = msg }
                         return
                     }
+                    if line.hasPrefix("@@") {
+                        self?.service(String(line.dropFirst(2)))
+                        continue
+                    }
                     if line.trimmingCharacters(in: .whitespaces) == Self.marker {
                         let text = frame.joined(separator: "\n"); frame.removeAll(); raw.removeAll()
                         DispatchQueue.main.async { self?.error = nil; self?.treeText = text }
@@ -70,9 +76,31 @@ final class MavkaRuntime: ObservableObject {
         }
     }
 
-    func dispatch(_ event: String) {
+    private func writeLine(_ text: String) {
         guard eventFd >= 0 else { return }
-        let line = event + "\n"
-        _ = line.withCString { write(eventFd, $0, strlen($0)) }
+        writeLock.lock(); defer { writeLock.unlock() }
+        var data = Array(text.utf8), off = 0
+        while off < data.count {
+            let w = data.withUnsafeMutableBytes { write(eventFd, $0.baseAddress! + off, $0.count - off) }
+            if w <= 0 { break }
+            off += w
+        }
+    }
+
+    func dispatch(_ event: String) {
+        writeLine(event.replacingOccurrences(of: "\n", with: " ") + "\n")
+    }
+
+    /// «тег|вид|поля…» від застосунку
+    private func service(_ line: String) {
+        let parts = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= 2 else { return }
+        let tag = parts[0], kind = parts[1]
+        let fields = Services.fields(parts.count > 2 ? parts[2] : "")
+        services.handle(kind: kind, fields: fields) { [weak self] status, body in
+            guard !tag.isEmpty else { return }
+            let flat = { (s: String) in s.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ") }
+            self?.writeLine("@@\n\(flat(tag))\n=\(flat(status))|\(flat(body))\n")
+        }
     }
 }

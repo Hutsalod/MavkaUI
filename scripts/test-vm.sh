@@ -12,7 +12,7 @@ $CC $FLAGS engine/tests/vm_dump.c engine/mavkaui.c -o $OUT/vm_dump
 # хост Машини (його ж використовує Android): запуск, події, ввід у поле, на справжній Машині
 $CC -w -g -Iengine -Iios/MavkaCore -Iios/App engine/tests/test_vmhost.c engine/vmhost.c "$OUT/bridge.o" "$OUT"/lib_*.o -lm -lpthread -o "$OUT/test_vmhost"
 fail=0
-for pair in "калькулятор:calc" "нотатки:notes"; do
+for pair in "калькулятор:calc" "нотатки:notes" "погода:net"; do
   cat mavka-ui/widgets.mvk "examples/${pair%%:*}.м" > "$OUT/host_${pair##*:}.м"
   timeout 60 "$OUT/test_vmhost" "$OUT/host_${pair##*:}.м" "${pair##*:}" || { echo "✗ хост Машини (${pair##*:})"; fail=1; }
 done

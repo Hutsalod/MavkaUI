@@ -12,7 +12,7 @@ static JavaVM *g_vm;
 static jobject g_view;          // глобальне посилання на MuiView
 static jmethodID g_measure;     // float[] measure(String, float, boolean)
 static MuiEngine *g_engine;
-static jmethodID g_on_frame;    // void onVmFrame(): викликається з потоку Машини, коли готовий новий кадр
+static jmethodID g_on_frame, g_on_service;    // void onVmFrame(): викликається з потоку Машини, коли готовий новий кадр
 
 static void measure_cb(const char *text, float size, int bold, float *w, float *h, void *user) {
   (void)user;
@@ -34,6 +34,16 @@ static void vm_notify(void *user) {
   (*env)->CallVoidMethod(env, g_view, g_on_frame);
   (void)attached;      // потік Машини живе весь час роботи застосунку: від'єднувати не треба
 }
+
+// Запит сервісу від застосунку (потік читання Машини): передаємо Kotlin-сервісам, відповідь — nativeReply.
+static void vm_service(void *user, const char *tag, const char *kind, const char *fields) {
+  (void)user; JNIEnv *env;
+  if ((*g_vm)->GetEnv(g_vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK && (*g_vm)->AttachCurrentThread(g_vm, &env, NULL) != JNI_OK) return;
+  jstring t = (*env)->NewStringUTF(env, tag), k = (*env)->NewStringUTF(env, kind), f = (*env)->NewStringUTF(env, fields);
+  (*env)->CallVoidMethod(env, g_view, g_on_service, t, k, f);
+  if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+  (*env)->DeleteLocalRef(env, t); (*env)->DeleteLocalRef(env, k); (*env)->DeleteLocalRef(env, f);
+}
 #endif
 
 JNIEXPORT void JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeInit(JNIEnv *env, jobject self, jstring script) {
@@ -44,6 +54,8 @@ JNIEXPORT void JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeInit(JNIEnv *e
   g_on_frame = (*env)->GetMethodID(env, c, "onVmFrame", "()V");
   g_engine = mui_create(measure_cb, NULL);
 #ifdef MAVKA_VM
+  g_on_service = (*env)->GetMethodID(env, c, "onVmService", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+  vmhost_set_service(vm_service, NULL);
   const char *path = (*env)->GetStringUTFChars(env, script, NULL);
   vmhost_start(path, vm_notify, NULL);
   (*env)->ReleaseStringUTFChars(env, script, path);
@@ -65,6 +77,16 @@ JNIEXPORT jboolean JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeApplyFrame
 #else
   return JNI_FALSE;
 #endif
+}
+
+// Відповідь сервісу застосунку (будь-який потік): статус і тіло йдуть у при_відповіді.
+JNIEXPORT void JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeReply(JNIEnv *env, jobject self, jstring tag, jstring status, jstring body) {
+  (void)self;
+  const char *t = (*env)->GetStringUTFChars(env, tag, NULL), *s = (*env)->GetStringUTFChars(env, status, NULL), *b = (*env)->GetStringUTFChars(env, body, NULL);
+#ifdef MAVKA_VM
+  vmhost_reply(t, s, b);
+#endif
+  (*env)->ReleaseStringUTFChars(env, tag, t); (*env)->ReleaseStringUTFChars(env, status, s); (*env)->ReleaseStringUTFChars(env, body, b);
 }
 
 JNIEXPORT void JNICALL Java_studio_hutsalod_mavkaui_MuiView_nativeLayout(JNIEnv *env, jobject self, jfloat w, jfloat h) {

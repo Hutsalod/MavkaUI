@@ -22,12 +22,32 @@ static char *next_frame(void) {      // чекаємо новий кадр (до
 }
 #define EXPECT(f, s) do { if (!strstr(f, s)) { fprintf(out, "очікували «%s» у кадрі:\n%s\n", s, f); exit(1); } } while (0)
 
+// Підроблені сервіси: фіксують запити й відповідають одразу
+static char log_[2048];
+static void service(void *u, const char *tag, const char *kind, const char *fields) {
+  (void)u; char *a = vmhost_field(fields, 0), *b = vmhost_field(fields, 1);
+  size_t n = strlen(log_); snprintf(log_ + n, sizeof log_ - n, "[%s|%s|%s|%s]", tag, kind, a ? a : "", b ? b : ""); free(a); free(b);
+  if (!strcmp(kind, "http")) vmhost_reply(tag, "200", "{\"current_weather\":{\"temperature\":21.5,\"windspeed\":3.2}}");
+  else if (!strcmp(kind, "геопозиція")) vmhost_reply(tag, "ок", "50.10,30.20");
+  else if (!strcmp(kind, "сховище_читання")) vmhost_reply(tag, "ок", "49.00,24.00");
+}
+
 int main(int argc, char **argv) {
   if (argc < 3) return 2;
   out = fdopen(dup(1), "w"); setvbuf(out, NULL, _IONBF, 0);   // власний вивід: stdout віддаємо Машині
+  vmhost_set_service(service, NULL);
   assert(vmhost_start(argv[1], notify, NULL) == 0);
   char *f = next_frame(); EXPECT(f, "екран"); free(f);
-  if (!strcmp(argv[2], "calc")) {
+  if (!strcmp(argv[2], "net")) {
+    f = next_frame(); EXPECT(f, "49.00, 24.00"); free(f);          // при_старті: сховище_читання -> координати
+    vmhost_send("оновити"); f = next_frame(); EXPECT(f, "Завантаження"); free(f);
+    f = next_frame(); EXPECT(f, "21.5"); EXPECT(f, "3.2"); EXPECT(f, "Готово"); free(f);
+    if (!strstr(log_, "[погода|http|GET|https://api.open-meteo.com/v1/forecast?latitude=49.00&longitude=24.00")) { fprintf(out, "лог: %s\n", log_); return 1; }
+    vmhost_send("де_я"); free(next_frame()); f = next_frame(); EXPECT(f, "50.10, 30.20"); free(f);
+    f = next_frame(); EXPECT(f, "Готово"); free(f);
+    vmhost_send("копіювати"); f = next_frame(); EXPECT(f, "Скопійовано"); free(f);
+    if (!strstr(log_, "[|буфер_запис|21.5 C, вітер 3.2 км/год") || !strstr(log_, "|вібрація|40")) { fprintf(out, "лог: %s\n", log_); return 1; }
+  } else if (!strcmp(argv[2], "calc")) {
     const char *ev[] = {"ц1", "ц2", "плюс", "ц3", "рівно"};
     for (int i = 0; i < 5; i++) { vmhost_send(ev[i]); free(next_frame()); }
     vmhost_send("діл"); free(next_frame()); vmhost_send("ц0"); free(next_frame());

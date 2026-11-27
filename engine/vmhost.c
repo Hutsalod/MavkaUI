@@ -13,6 +13,9 @@ static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static char *g_frame;
 static void (*g_notify)(void *);
 static void *g_user;
+static pthread_mutex_t g_wmu = PTHREAD_MUTEX_INITIALIZER;
+static vmhost_service_fn g_service;
+static void *g_service_user;
 static const char *MARK = "кінець_кадру";
 static const char *EXIT_MARK = "\x01кінець_мавки";
 
@@ -62,6 +65,17 @@ static void *reader(void *arg) {
       if (chunk[i] != '\n') { buf_add(&line, &chunk[i], 1); continue; }
       size_t len = clean(line.p, line.n); line.n = 0;
       char *t = line.p; while (*t == ' ') t++;
+      if (!strncmp(t, "@@", 2)) {
+        if (g_service) {
+          char *rest = t + 2, *bar = strchr(rest, '|');
+          if (bar) {
+            *bar = 0; char *kind = bar + 1, *bar2 = strchr(kind, '|'); const char *fields = "";
+            if (bar2) { *bar2 = 0; fields = bar2 + 1; }
+            g_service(g_service_user, rest, kind, fields);
+          }
+        }
+        line.p[0] = 0; continue;
+      }
       if (!strcmp(t, MARK)) { publish(strdup(frame.p)); frame.n = 0; frame.p[0] = 0; }
       else if (!strncmp(line.p, EXIT_MARK, strlen(EXIT_MARK))) { publish(error_tree(frame.p)); return NULL; }
       else { buf_add(&frame, line.p, len); buf_add(&frame, "\n", 1); }
@@ -95,7 +109,13 @@ int vmhost_start(const char *script_path, void (*notify)(void *), void *user) {
   return 0;
 }
 
-static void write_line(const char *s) { if (g_ev_fd >= 0) (void)!write(g_ev_fd, s, strlen(s)); }
+static void write_line(const char *s) {
+  if (g_ev_fd < 0) return;
+  size_t n = strlen(s), off = 0;
+  pthread_mutex_lock(&g_wmu);
+  while (off < n) { ssize_t w = write(g_ev_fd, s + off, n - off); if (w <= 0) break; off += (size_t)w; }
+  pthread_mutex_unlock(&g_wmu);
+}
 static char *oneline(const char *s) { char *c = strdup(s ? s : ""); for (char *p = c; *p; p++) if (*p == '\n' || *p == '\r') *p = ' '; return c; }
 
 void vmhost_send(const char *event) {
@@ -111,4 +131,25 @@ void vmhost_send_text(const char *event, const char *text) {
 }
 char *vmhost_take_frame(void) {
   pthread_mutex_lock(&g_mu); char *f = g_frame; g_frame = NULL; pthread_mutex_unlock(&g_mu); return f;
+}
+
+void vmhost_set_service(vmhost_service_fn fn, void *user) { g_service = fn; g_service_user = user; }
+
+void vmhost_reply(const char *tag, const char *status, const char *body) {
+  char *g = oneline(tag), *s = oneline(status), *b = oneline(body);
+  size_t n = strlen(g) + strlen(s) + strlen(b) + 16; char *m = malloc(n);
+  snprintf(m, n, "@@\n%s\n=%s|%s\n", g, s, b);
+  write_line(m); free(m); free(g); free(s); free(b);
+}
+
+char *vmhost_field(const char *fields, int n) {
+  const char *p = fields;
+  for (int i = 0; i < n; i++) { p = strchr(p, '|'); if (!p) return NULL; p++; }
+  const char *e = strchr(p, '|'); size_t len = e ? (size_t)(e - p) : strlen(p);
+  char *o = malloc(len + 1); size_t k = 0;
+  for (size_t i = 0; i < len; i++) {
+    if (p[i] == '\\' && i + 1 < len) { i++; o[k++] = p[i] == 'p' ? '|' : p[i]; }
+    else o[k++] = p[i];
+  }
+  o[k] = 0; return o;
 }

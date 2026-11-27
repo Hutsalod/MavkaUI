@@ -13,6 +13,14 @@ class MainActivity : Activity() {
             val bytes = assets.open("app.mvk").use { it.readBytes() }
             File(filesDir, "app.mvk").apply { writeBytes(bytes) }.path
         } catch (e: FileNotFoundException) { null }
-        setContentView(MuiView(this, script))
+        view = MuiView(this, script)
+        setContentView(view)
+    }
+
+    private var view: MuiView? = null
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        view?.services?.onPermission(results.isNotEmpty() && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
     }
 }

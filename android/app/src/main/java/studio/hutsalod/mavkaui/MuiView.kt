@@ -17,6 +17,9 @@ class MuiView(ctx: Context, private val script: String? = null) : View(ctx) {
     private external fun nativeHitField(x: Float, y: Float): Array<String>?
     private external fun nativeText(event: String, text: String)
     private external fun nativeTick(dtMs: Float): Boolean
+    private external fun nativeReply(tag: String, status: String, body: String)
+
+    val services: Services? = (ctx as? android.app.Activity)?.let { Services(it) }
 
     // Анімації рушія (перемикач, прогрес, перехід екрана): цикл кадрів живе, лише поки є що анімувати.
     private var animating = false
@@ -82,6 +85,12 @@ class MuiView(ctx: Context, private val script: String? = null) : View(ctx) {
     /** Режим VM: Машина Мавки надрукувала новий кадр (викликається з її потоку). Застосовуємо в потоці інтерфейсу. */
     @Suppress("unused") // викликається з C
     fun onVmFrame() { post { if (nativeApplyFrame()) relayout() } }
+
+    /** Машина просить сервіс (мережа, буфер, сховище, геопозиція); викликається з її потоку. */
+    @Suppress("unused") // викликається з C
+    fun onVmService(tag: String, kind: String, fields: String) {
+        services?.handle(kind, fields) { status, body -> if (tag.isNotEmpty()) nativeReply(tag, status, body) }
+    }
 
     private fun pushText() { fieldEvent?.let { nativeText(it, fieldText.toString()); relayout() } }
 

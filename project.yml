@@ -22,6 +22,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: studio.hutsalod.mavkaui
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Застосунок використовує вашу позицію"
         SWIFT_VERSION: "5.0"
         SWIFT_OBJC_BRIDGING_HEADER: ios/App/MavkaUI-Bridging-Header.h
         HEADER_SEARCH_PATHS: ["$(SRCROOT)/ios/MavkaCore"]
