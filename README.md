@@ -109,6 +109,46 @@ chmod +x scripts/*.sh run.sh
 На справжній iPhone відкрийте згенерований `MavkaUINative.xcodeproj` (нативний режим) або
 `MavkaUI.xcodeproj` (VM) у Xcode, оберіть свою команду підпису у Signing & Capabilities і натисніть Run.
 
+### Запуск на Android
+
+Android працює лише в нативному режимі (`mavkac` перекладає код у C, рушій збирається через NDK). Режиму VM на Android поки немає.
+
+1. Встановіть Android Studio. У SDK Manager поставте Android SDK Platform, **NDK (Side by side)** і CMake.
+2. Запустіть емулятор (Device Manager) або підключіть телефон з увімкненим налагодженням за USB. Перевірте, що `adb devices` бачить пристрій.
+3. Якщо Gradle не знаходить SDK, створіть `android/local.properties` з рядком `sdk.dir=/шлях/до/Android/sdk`.
+4. Запустіть:
+
+```
+./scripts/android-run.sh examples/калькулятор.м
+```
+
+Скрипт створює `android/app/src/main/cpp/app.c`, за потреби генерує `gradlew` (потрібен `gradle`, `brew install gradle`),
+збирає `libmavkaui.so` для `arm64-v8a` і `x86_64`, ставить APK і запускає застосунок.
+Без аргументу запускається галерея. Можна також відкрити папку `android` в Android Studio й натиснути Run
+(спершу виконайте крок з `mavkac` нижче).
+
+> Android-частину ще не збирали й не запускали на пристрої: версії плагінів Gradle в `android/build.gradle.kts`
+> можуть знадобитись підправити під вашу Android Studio.
+
+### Windows
+
+- **iOS на Windows неможливий:** Xcode й Simulator є лише на macOS.
+- **Android на Windows можливий.** Скрипти `.sh` потребують bash, тому є два способи:
+  - **WSL2 (рекомендовано):** встановіть Ubuntu у WSL, а в ній `python3`, `gcc` і `gradle`. Тоді працюють `./scripts/test.sh`
+    і `./scripts/test-vm.sh`. Для Android через WSL потрібен `adb`, що бачить ваш пристрій
+    (найпростіше підключити емулятор із Windows-версії Android Studio до адреси `adb` хоста).
+  - **Без bash, у PowerShell:** виконайте кроки скрипта вручну з кореня репозиторію (потрібні Python 3, JDK 17, Android Studio з NDK і `adb` у `PATH`):
+
+```
+python tools\mavkac.py examples\калькулятор.м -o android\app\src\main\cpp\app.c
+cd android
+gradle wrapper --gradle-version 8.7
+.\gradlew.bat installDebug
+adb shell am start -n studio.hutsalod.mavkaui/.MainActivity
+```
+
+`gradle wrapper` потрібен лише раз. Режим VM (Docker) і перегляд у браузері теж запускаються через WSL2 з Docker Desktop.
+
 ### Інші команди
 
 | Що | Команда | Потрібно |
