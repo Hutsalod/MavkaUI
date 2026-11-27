@@ -48,17 +48,18 @@ flowchart TB
 
 ```mermaid
 flowchart TD
-    SRC["examples/галерея.м"] --> LEX["лексер + парсер<br/>tools/mavkac.py"]
+    SRC["examples/галерея.м"] --> VMSRC["widgets.mvk + застосунок"]
+    VMSRC --> MACH["Машина Мавки 1.2.0 (оригінал з GitHub)<br/>лексер, парсер, виконання"]
+    MACH --> TREE["текстове дерево + кінець_кадру"]
+    TREE --> ENG["engine/mavkaui.c<br/>reconcile, layout, hit-test, анімації"]
+    ENG --> IOSV["iOS: Metal + Swift"]
+    ENG --> ANDV["Android: Canvas + Kotlin/JNI"]
+    SRC -. "запасний шлях" .-> LEX["mavkac.py: лексер + парсер"]
     LEX --> CHK{"підмножина мови?"}
     CHK -- "ні" --> ERR["помилка з номером рядка"]
-    CHK -- "так" --> GEN["генерація C<br/>імена → n0, n1…, MV-значення,<br/>виклики w_* для віджетів"]
-    GEN --> APPC["app.c<br/>app_init / app_event /<br/>app_event_text / app_build"]
-    RT["engine/mavka_rt.h<br/>MV, арена, mv_*, w_*"] --> CC
-    APPC --> CC["компілятор C"]
-    ENG["engine/mavkaui.c"] --> CC
-    CC --> IOSB["iOS: xcodebuild (arm64)<br/>+ Swift, Metal"]
-    CC --> ANDB["Android: NDK/CMake<br/>arm64-v8a, x86_64 + Kotlin"]
-    CC --> TST["тести: cc + ASan + UBSan"]
+    CHK -- "так" --> APPC["app.c + mavka_rt.h"]
+    APPC --> CC["clang / NDK разом з mavkaui.c"]
+    CC --> TST["тести: ASan + UBSan, test-vm.sh"]
 ```
 
 ### Запасний шлях: компіляція в C (без Машини)
