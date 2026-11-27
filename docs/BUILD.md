@@ -93,7 +93,7 @@ Apple Silicon Docker запускає `linux/amd64`). `dev` тримає **од�
 ## Режим VM як основний (справжня Машина Мавки)
 
 ```bash
-./scripts/build-vm.sh     # збирає ios/MavkaCore у build/vm/mavka (потрібен лише cc)
+./scripts/build-vm.sh     # збирає ios/MavkaCore у build/vm-<ОС>/mavka (потрібен лише cc)
 ./scripts/test-vm.sh      # кожен приклад: VM + widgets.mvk проти mavkac, кадри мають збігатися
 ```
 

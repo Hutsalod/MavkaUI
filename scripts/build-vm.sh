@@ -4,7 +4,8 @@
 set -eo pipefail
 cd "$(dirname "$0")/.."
 CC="${CC:-cc}"
-OUT=build/vm; mkdir -p "$OUT"
+OUT="${OUT:-build/vm-$(uname -s)-$(uname -m)}"
+mkdir -p "$OUT"
 cat > "$OUT/main.c" <<'CEOF'
 #include <string.h>
 #include "mavka/main.h"
