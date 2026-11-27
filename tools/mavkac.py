@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """mavkac — компілятор підмножини Мавки для UI-застосунків у C (далі clang -> машинний код).
-Підтримується: клас (поля, чародія, методи), дія (функції), якщо/інакше, поки, перебрати…як, перервати/продовжити,
+Підтримується: клас (поля, чародія, методи), дія (функції), якщо/інакше, поки, перебрати…як, перервати/перестрибнути,
 і/або/не, індексація списків і словників {"к" => v}, вернути,
 присвоєння (=, +=, -=), числа, тексти з інтерполяцією %(...), списки, виклики віджетів,
 запустити(Клас(...)). Усе інше — зрозуміла помилка з номером рядка.
@@ -8,7 +8,7 @@
 import re, sys, argparse
 
 KEYWORDS = {"клас", "дія", "якщо", "інакше", "кінець", "вернути", "поки",
-            "перебрати", "як", "перервати", "продовжити", "і", "або", "не"}
+            "перебрати", "як", "перервати", "перестрибнути", "продовжити", "і", "або", "не"}
 WIDGETS = {"Екран": ("w_screen", 2), "Колонка": ("w_column", 1), "Рядок": ("w_row", 1), "Відступ": ("w_spacer", 1),
            "Текст": ("w_text", 1), "ВеликийТекст": ("w_bigtext", 1), "Кнопка": ("w_button", 2),
            "Прокрутка": ("w_scroll", 1), "Розтягнути": ("w_expanded", 1), "Поля": ("w_padding", 2),
@@ -139,7 +139,7 @@ class P:
             self.eat(); it = self.expr(); self.eat("KW", "як"); var = self.eat("ID"); self.eat("NL")
             body = self.block(("кінець",)); self.eat("KW", "кінець"); return ("for", it, var, body, line)
         if self.is_("KW", "перервати"): self.eat(); return ("break", line)
-        if self.is_("KW", "продовжити"): self.eat(); return ("continue", line)
+        if self.is_("KW", "перестрибнути") or self.is_("KW", "продовжити"): self.eat(); return ("continue", line)   # продовжити — стара назва
         if self.is_("KW", "вернути"):
             self.eat(); e = None if self.is_("NL") or self.is_("KW", "кінець") else self.expr()
             return ("return", e, line)
@@ -164,7 +164,12 @@ class P:
         return l
     def not_(self):
         if self.is_("KW", "не"):
-            line = self.line(); self.eat(); return ("not", self.not_(), line)
+            line = self.line(); self.eat(); paren = self.is_("OP", "(")
+            operand = self.not_()
+            if not paren and operand[0] == "bin" and operand[1] in ("==", "!=", "<", ">", "<=", ">="):
+                # у справжній Мавці «не» діє на найближчий вираз: «не а > 10» означало б «(не а) > 10»
+                raise CompileError(line, "напишіть «не (а > б)» у дужках: у Мавці «не» не охоплює порівняння")
+            return ("not", operand, line)
         return self.cmp()
     def cmp(self):
         l = self.add()
