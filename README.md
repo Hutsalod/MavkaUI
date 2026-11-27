@@ -132,9 +132,6 @@ chmod +x scripts/*.sh run.sh
 Можна також відкрити папку `android` в Android Studio й натиснути Run (для режиму VM додайте в Gradle аргумент `-PmavkaVm=true`
 і покладіть скрипт у `android/app/src/main/assets/app.mvk`).
 
-> Android-частину ще не збирали й не запускали на пристрої: хост Машини перевірено лише на десктопі, а версії плагінів Gradle
-> в `android/build.gradle.kts` і збірка Машини під NDK можуть потребувати правок.
-
 ### Інші команди
 
 | Що | Команда | Потрібно |
